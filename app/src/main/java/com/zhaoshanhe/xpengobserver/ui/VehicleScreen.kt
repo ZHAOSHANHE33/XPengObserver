@@ -75,7 +75,7 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                     summary = { Text(text = "整车锁止状态", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         val lock = ui?.lockSt
-                        Text(text = 
+                        Text(
                             text = when (lock) {
                                 1 -> "已锁止"
                                 0 -> "已解锁"
@@ -106,7 +106,7 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                     title = { Text(text = "尾门", kind = CouiTextKind.ItemTitle) },
                     summary = { Text(text = "后备箱启闭", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(text = 
+                        Text(
                             text = ui?.trunkAjar?.let { if (it == 1) "已开启" else "已关闭" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -117,7 +117,7 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                     title = { Text(text = "遮阳帘", kind = CouiTextKind.ItemTitle) },
                     summary = { Text(text = "天幕遮阳帘位置（%）", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(text = 
+                        Text(
                             text = ui?.shadePercent?.let { "$it%" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -176,7 +176,7 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                         Text(text = text, kind = CouiTextKind.ItemSummary)
                     },
                     trailing = {
-                        Text(text = 
+                        Text(
                             text = when (ui?.coordValid) {
                                 1 -> "有效"
                                 0 -> "无效"
@@ -192,7 +192,7 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                     title = { Text(text = "车速 · 航向角", kind = CouiTextKind.ItemTitle) },
                     summary = { Text(text = "行驶遥测", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(text = 
+                        Text(
                             text = buildString {
                                 ui?.speedKmh?.let { append("%.0f km/h".format(Locale.US, it)) } ?: append("—")
                                 ui?.headingAngle?.let { append(" · %.0f°".format(Locale.US, it)) }
@@ -206,7 +206,7 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                     title = { Text(text = "电源状态", kind = CouiTextKind.ItemTitle) },
                     summary = { Text(text = "车机电源", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(text = 
+                        Text(
                             text = ui?.powerState?.let { if (it == 1) "上电" else "下电" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -220,13 +220,13 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                 Item(
                     title = { Text(text = "车辆识别码", kind = CouiTextKind.ItemTitle) },
                     summary = {
-                        Text(text = 
+                        Text(
                             text = if (vin.length >= 17) "尾号 ${vin.substring(12)}" else "等待首条下行自举",
                             kind = CouiTextKind.ItemSummary,
                         )
                     },
                     trailing = {
-                        Text(text = 
+                        Text(
                             text = if (statusAt > 0)
                                 "更新于 " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(statusAt))
                             else "—",

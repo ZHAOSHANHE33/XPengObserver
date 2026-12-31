@@ -1,10 +1,15 @@
 package com.zhaoshanhe.xpengobserver.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -103,25 +108,34 @@ private fun LinkChip(text: String, online: Boolean) {
     }
 }
 
-/** API 31–33 降级底栏：M3 NavigationBar。 */
+/** API 31–33 降级底栏：简单胶囊文本按钮（不依赖 M3 NavigationBar 的版本变动）。 */
 @Composable
 private fun FallbackBottomBar(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    androidx.compose.material3.NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        val icons = listOf(Icons.Outlined.DirectionsCar, Icons.Outlined.Bolt, Icons.Outlined.Settings)
-        titles.forEachIndexed { index, title ->
-            androidx.compose.material3.NavigationBarItem(
-                selected = selected == index,
-                onClick = { onSelect(index) },
-                icon = {
+    val icons = listOf(Icons.Outlined.DirectionsCar, Icons.Outlined.Bolt, Icons.Outlined.Settings)
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            titles.forEachIndexed { index, title ->
+                androidx.compose.material3.TextButton(onClick = { onSelect(index) }) {
                     androidx.compose.material3.Icon(
                         icons[index],
-                        contentDescription = title,
+                        contentDescription = null,
                         tint = if (selected == index) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                },
-                label = { androidx.compose.material3.Text(title) },
-            )
+                    Spacer(Modifier.padding(start = 6.dp))
+                    androidx.compose.material3.Text(
+                        title,
+                        color = if (selected == index) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

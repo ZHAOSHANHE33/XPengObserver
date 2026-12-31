@@ -61,7 +61,7 @@ fun ChargeScreen() {
                     summary = { Text(text = "基于当前充电功率估算", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         val m = ui?.chargeMinutesLeft
-                        Text(text = 
+                        Text(
                             text = if (m != null && m > 0) "${m / 60}:${"%02d".format(m % 60)} 后" else "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -72,7 +72,7 @@ fun ChargeScreen() {
                     title = { Text(text = "电池保温", kind = CouiTextKind.ItemTitle) },
                     summary = { Text(text = "保温状态", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(text = 
+                        Text(
                             text = ui?.keepWarm?.let { if (it == 0) "待机" else "保温中" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )

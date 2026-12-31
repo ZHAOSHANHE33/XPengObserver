@@ -63,7 +63,7 @@ fun SettingsScreen() {
                 Item(
                     title = { Text(text = "车辆识别码", kind = CouiTextKind.ItemTitle) },
                     summary = {
-                        Text(text = 
+                        Text(
                             text = if (manualVin.isNotEmpty()) "手动指定：${manualVin.take(6)}…" 
                             else if (vin.length >= 17) "桥自举：${vin.take(6)}…（尾号 ${vin.substring(12)}）"
                             else "等待首条下行自举，或手动指定",
