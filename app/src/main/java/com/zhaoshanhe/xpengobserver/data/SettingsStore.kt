@@ -19,6 +19,9 @@ class SettingsStore(context: Context) {
 
     val debugLog = MutableStateFlow(prefs.getBoolean("debug.log", false))
 
+    /** 充电 Live Updates（Android 16+ 流体云胶囊）。 */
+    val liveUpdate = MutableStateFlow(prefs.getBoolean("live.update", true))
+
     /** 手动指定 VIN（17 位，去 I/O/Q）。空串 = 跟随桥自举。 */
     val manualVin = MutableStateFlow(prefs.getString("manual.vin", "") ?: "")
 
@@ -38,6 +41,11 @@ class SettingsStore(context: Context) {
     fun setDebugLog(on: Boolean) {
         prefs.edit().putBoolean("debug.log", on).apply()
         debugLog.value = on
+    }
+
+    fun setLiveUpdate(on: Boolean) {
+        prefs.edit().putBoolean("live.update", on).apply()
+        liveUpdate.value = on
     }
 
     fun setManualVin(vin: String) {

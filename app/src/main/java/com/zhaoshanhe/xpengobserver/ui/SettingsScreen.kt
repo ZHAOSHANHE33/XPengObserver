@@ -39,6 +39,7 @@ fun SettingsScreen() {
     val themeMode by CarRepository.settings.themeMode.collectAsState()
     val dynamicColor by CarRepository.settings.dynamicColor.collectAsState()
     val debugLog by CarRepository.settings.debugLog.collectAsState()
+    val liveUpdate by CarRepository.settings.liveUpdate.collectAsState()
     val manualVin by CarRepository.settings.manualVin.collectAsState()
     val vin by CarRepository.vin.collectAsState()
     val uid by CarRepository.uid.collectAsState()
@@ -98,6 +99,18 @@ fun SettingsScreen() {
                     summary = { Text("Material You 动态色；关闭后回落 COUI 凝光蓝白", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         Switch(checked = dynamicColor, onCheckedChange = { CarRepository.settings.setDynamicColor(it) })
+                    },
+                )
+            }
+        }
+
+        item {
+            Group(title = "通知", footer = "充电 Live Updates 需要「实时通知」权限，进程被杀时胶囊停留在最后一帧") {
+                Item(
+                    title = { Text("充电 Live Updates", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text("充电时在状态栏与锁屏显示实时进度胶囊", kind = CouiTextKind.ItemSummary) },
+                    trailing = {
+                        Switch(checked = liveUpdate, onCheckedChange = { CarRepository.settings.setLiveUpdate(it) })
                     },
                 )
             }

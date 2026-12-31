@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        requestNotificationPermissionIfNeeded()
         CarRepository.init(this)
         setContent {
             val themeMode by CarRepository.settings.themeMode.collectAsState()
@@ -28,6 +29,18 @@ class MainActivity : ComponentActivity() {
             ) {
                 RootScreen()
             }
+        }
+    }
+
+    /** 充电 Live Updates 通知权限（API 33+ 运行时申请）。 */
+    private fun requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            registerForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { }.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 }

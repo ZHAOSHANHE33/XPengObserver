@@ -77,8 +77,8 @@ fun RootScreen() {
             state = pager,
             modifier = Modifier
                 .fillMaxSize()
-                .consumeWindowInsets(padding)
-                .padding(top = padding.calculateTopPadding()),
+                .padding(padding)
+                .consumeWindowInsets(padding),
         ) { page ->
             when (page) {
                 0 -> VehicleScreen(onRefresh = { CarRepository.queryStatus() })
