@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
+import com.zhaoshanhe.xpengobserver.KeepAliveService
 import com.zhaoshanhe.xpengobserver.net.MqttClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
