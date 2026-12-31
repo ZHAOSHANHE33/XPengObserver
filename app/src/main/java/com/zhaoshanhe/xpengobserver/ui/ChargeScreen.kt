@@ -91,6 +91,48 @@ fun ChargeScreen() {
         }
 
         item {
+            // 整体统计：对本地全部充电记录做汇总（次数 / 累计 / 平均 / 单次峰值）。
+            Group(
+                title = "整体统计",
+                footer = "全部记录汇总；仅统计本应用旁听期间观测到的充电，车端只保留最近一次，历史无法从云端回补",
+            ) {
+                if (history.isEmpty()) {
+                    Item(
+                        title = { Text(text = "暂无数据", kind = CouiTextKind.ItemTitle) },
+                        summary = { Text(text = "记录到第一次完整充电后自动生成", kind = CouiTextKind.ItemSummary) },
+                    )
+                } else {
+                    val n = history.size
+                    val totalKwh = history.sumOf { it.usageKwh }
+                    val totalMin = history.sumOf { it.chargeMinutes }
+                    val totalKm = history.sumOf { it.addedRangeKm }
+                    val maxKwh = history.maxOf { it.usageKwh }
+                    val grid = listOf(
+                        "充电次数" to "$n 次",
+                        "累计用电量" to "%.1f kWh".format(Locale.US, totalKwh),
+                        "累计充电时长" to "$totalMin 分钟",
+                        "累计增加续航" to "+%.0f km".format(Locale.US, totalKm),
+                        "平均每次电量" to "%.1f kWh".format(Locale.US, totalKwh / n),
+                        "平均每次时长" to "%.0f 分钟".format(Locale.US, totalMin.toDouble() / n),
+                        "平均增加续航" to "+%.0f km".format(Locale.US, totalKm / n),
+                        "单次最大电量" to "%.1f kWh".format(Locale.US, maxKwh),
+                    )
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                        grid.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                            ) {
+                                pair.forEach { (label, value) -> StatCell(label, value) }
+                                if (pair.size == 1) StatCell("", "")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             Group(title = "上次充电统计") {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),

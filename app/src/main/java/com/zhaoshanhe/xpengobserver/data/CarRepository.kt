@@ -166,7 +166,7 @@ object CarRepository {
                     continue
                 }
                 if (rc != 0) {
-                    _link.value = LinkState.Offline("broker 拒绝连接（返回码 $rc）")
+                    _link.value = LinkState.Offline(brokerRejectText(rc))
                     mqtt.disconnect()
                     delay(backoff)
                     backoff = (backoff * 2).coerceAtMost(RECONNECT_MAX_MS)
@@ -197,6 +197,16 @@ object CarRepository {
         add("Xmart/Msg/User/$accountUid")
         add("Xmart/Msg/User/$accountUid/#")
         if (deviceId.isNotEmpty()) add("Xp/Msg/Push/$deviceId")
+    }
+
+    /** CONNACK 返回码 → 可读原因（MQTT 3.1.1 标准码；5=未授权 = 凭据失效/被轮换）。 */
+    private fun brokerRejectText(rc: Int): String = when (rc) {
+        1 -> "broker 拒绝连接（协议版本不符）"
+        2 -> "broker 拒绝连接（clientId 被拒）"
+        3 -> "broker 暂不可用，稍后自动重试"
+        4 -> "broker 拒绝连接（用户名或密码错误）"
+        5 -> "凭据未被授权（可能已被官方 App 轮换）——打开官方 App 刷新一次车况即可自动恢复"
+        else -> "broker 拒绝连接（返回码 $rc）"
     }
 
     /** 主动查询全车状态（只读通道 service_type:19 / cmd_type:2，与小鹏友 readStatus 相同）。 */
