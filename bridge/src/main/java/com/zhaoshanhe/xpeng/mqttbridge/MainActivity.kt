@@ -66,6 +66,10 @@ class MainActivity : Activity() {
             text = "打开小鹏友（旁听版）"
             setOnClickListener { launchPackage("com.logiconsole.xpcarinfo") }
         }
+        val openObserver = Button(this).apply {
+            text = "打开我的小鹏"
+            setOnClickListener { launchPackage("com.zhaoshanhe.xpengobserver") }
+        }
         val openOfficial = Button(this).apply {
             text = "打开小鹏官方 App"
             setOnClickListener { launchPackage("com.xiaopeng.mycarinfo") }
@@ -82,6 +86,7 @@ class MainActivity : Activity() {
         root.addView(statusView)
         root.addView(debugCheck)
         root.addView(openCompanion)
+        root.addView(openObserver)
         root.addView(openOfficial)
         root.addView(grantFiles)
         root.addView(refresh)

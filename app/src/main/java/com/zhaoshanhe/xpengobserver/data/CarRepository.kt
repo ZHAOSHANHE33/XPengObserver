@@ -86,11 +86,17 @@ object CarRepository {
         startConnectLoop(context.applicationContext)
     }
 
-    /** 桥广播凭据更新时唤醒重连（官方 App 轮换凭据后本应用尽快跟进）。 */
+    /** 桥广播凭据更新时落盘缓存并唤醒重连（官方 App 轮换凭据后本应用尽快跟进）。 */
     private fun registerCredentialReceiver(context: Context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                settings.log("bridge: 凭据广播到达，唤醒重连")
+                val json = intent.getStringExtra("json")
+                if (json != null && json.contains("xmart:app:")) {
+                    settings.cacheCredential(json)
+                    settings.log("bridge: 凭据广播到达，已缓存并唤醒重连")
+                } else {
+                    settings.log("bridge: 凭据广播到达（无 json），唤醒重连")
+                }
                 connectJob?.cancel()
                 startConnectLoop(context)
             }
@@ -109,13 +115,19 @@ object CarRepository {
         if (connectJob?.isActive == true) return
         connectJob = scope.launch {
             var backoff = RECONNECT_MIN_MS
+            var waitingLogged = false
             while (isActive) {
-                val account = PassiveCredentials.read(context)
+                val account = PassiveCredentials.read(context, settings)
                 if (account == null) {
-                    _link.value = LinkState.Offline("等待官方 App 凭据（请确认桥已激活并打开过官方 App）")
+                    if (!waitingLogged) {
+                        settings.log("bridge: Provider 与本地缓存均无凭据，等待广播或桥可用")
+                        waitingLogged = true
+                    }
+                    _link.value = LinkState.Offline("等待官方 App 凭据（请打开官方 App 刷新一次车况）")
                     delay(5_000)
                     continue
                 }
+                waitingLogged = false
                 _uid.value = account.uid
                 // VIN 优先级：手动指定 > 桥带出 > 已自举缓存
                 val manual = settings.manualVin.value

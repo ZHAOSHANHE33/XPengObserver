@@ -27,15 +27,25 @@ object PassiveCredentials {
     const val ACTION_CREDENTIAL = "com.logiconsole.xpcarinfo.action.MQTT_CREDENTIAL"
 
     @SuppressLint("Recycle")
-    fun read(context: Context): MqttAccount? {
-        return try {
+    fun read(context: Context, store: SettingsStore? = null): MqttAccount? {
+        // 1. 先走 Provider（凭据最新鲜；ColorOS 拦截拉起桥进程时会抛异常，静默回落）
+        try {
             val uri = Uri.parse("content://$PROVIDER_AUTHORITY")
-            val out: Bundle = context.contentResolver.call(uri, "get", null, Bundle()) ?: return null
-            val json = out.getString("json") ?: return null
-            parse(json)
+            val out: Bundle = context.contentResolver.call(uri, "get", null, Bundle())
+            val json = out.getString("json")
+            if (json != null) {
+                val account = parse(json)
+                if (account != null) {
+                    store?.cacheCredential(json)
+                    return account
+                }
+            }
         } catch (_: Exception) {
-            null
+            // Provider 被拦 / 桥进程拉不起：走缓存
         }
+        // 2. 回落：上次广播或 Provider 成功时落盘的凭据（与小鹏友同一存活策略）
+        val cached = store?.cachedCredential() ?: return null
+        return parse(cached)
     }
 
     fun parse(json: String): MqttAccount? {

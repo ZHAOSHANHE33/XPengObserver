@@ -28,6 +28,23 @@ class SettingsStore(context: Context) {
     private val _linkLines = MutableStateFlow<List<String>>(emptyList())
     val linkLines: StateFlow<List<String>> = _linkLines
 
+    /**
+     * 旁听凭据本地缓存（key 与小鹏友一致，便于对照排查）。
+     *
+     * 为什么必须缓存：ColorOS 的 OplusAppStartupManager 会拦截经 ContentProvider
+     * 拉起桥模块进程（小鹏友源码里对此有明确注释）。如果每次连接都只走 Provider 重读，
+     * 桥进程一死就读不到凭据，应用永远卡在「等待官方 App 凭据」。
+     * 所以：广播 / Provider 一旦拿到凭据就落盘，连接时缓存优先、Provider 只做刷新。
+     */
+    fun cacheCredential(json: String) {
+        prefs.edit().putString("passive.credential.v1", json).apply()
+    }
+
+    fun cachedCredential(): String? =
+        prefs.getString("passive.credential.v1", null)?.takeIf {
+            it.contains("xmart:app:") && it.contains("\"password\"")
+        }
+
     fun setThemeMode(mode: Int) {
         prefs.edit().putInt("theme.mode", mode).apply()
         themeMode.value = mode
