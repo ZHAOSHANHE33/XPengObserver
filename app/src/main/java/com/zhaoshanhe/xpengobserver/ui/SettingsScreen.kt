@@ -69,9 +69,10 @@ fun SettingsScreen() {
                         )
                     },
                     trailing = {
+                        val cur = link
                         Text(
-                            text = when (link) {
-                                is LinkState.Online -> if (link.rttMs > 0) "${link.rttMs}ms" else "—"
+                            text = when (cur) {
+                                is LinkState.Online -> if (cur.rttMs > 0) "${cur.rttMs}ms" else "—"
                                 is LinkState.Connecting -> "…"
                                 is LinkState.Offline -> "离线"
                             },
