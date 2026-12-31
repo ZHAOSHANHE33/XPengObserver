@@ -29,6 +29,7 @@ import com.itos.coui.switch.Switch
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.textfield.TextField as CouiTextField
+import com.zhaoshanhe.xpengobserver.BuildConfig
 import com.zhaoshanhe.xpengobserver.data.CarRepository
 import com.zhaoshanhe.xpengobserver.data.LinkState
 import com.zhaoshanhe.xpengobserver.data.PassiveCredentials
@@ -50,6 +51,7 @@ fun SettingsScreen() {
     val linkLines by CarRepository.settings.linkLines.collectAsState()
 
     var vinDialog by remember { mutableStateOf(false) }
+    var logExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         item {
@@ -138,16 +140,37 @@ fun SettingsScreen() {
 
         item {
             if (linkLines.isNotEmpty()) {
-                Group(title = "日志（最近）") {
-                    linkLines.takeLast(10).forEachIndexed { i, line ->
-                        if (i > 0) Divider()
-                        Item(
-                            title = { Text(text = line, kind = CouiTextKind.ItemValue) },
-                        )
+                Group(title = "诊断日志", footer = "仅存内存，最多 200 行；展开后可清空") {
+                    Item(
+                        title = { Text(text = "最近日志 · ${linkLines.size} 条", kind = CouiTextKind.ItemTitle) },
+                        summary = {
+                            Text(
+                                text = if (logExpanded) "点击收起" else "点击展开最近 ${minOf(linkLines.size, 15)} 条",
+                                kind = CouiTextKind.ItemSummary,
+                            )
+                        },
+                        onClick = { logExpanded = !logExpanded },
+                        trailing = { Text(text = if (logExpanded) "收起 ‹" else "展开 ›", kind = CouiTextKind.ItemValue) },
+                    )
+                    if (logExpanded) {
+                        linkLines.takeLast(15).forEach { line ->
+                            Divider()
+                            Item(
+                                title = { Text(text = line, kind = CouiTextKind.ItemValue) },
+                            )
+                        }
+                        Divider()
+                        CouiButton(
+                            onClick = { CarRepository.settings.clearLog() },
+                            style = CouiButtonStyle.Transparent,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        ) {
+                            Text(text = "清空日志", kind = CouiTextKind.Button)
+                        }
                     }
                 }
             }
-            Group(title = "关于", footer = "我的小鹏 1.0.0 · 仅旁听只读，不含任何车控指令 · 非官方项目，与小鹏汽车无关") {
+            Group(title = "关于", footer = "我的小鹏 ${BuildConfig.VERSION_NAME} · 仅旁听只读，不含任何车控指令 · 非官方项目，与小鹏汽车无关") {
                 Item(
                     title = { Text(text = "关于本应用", kind = CouiTextKind.ItemTitle) },
                     summary = { Text(text = "Jetpack Compose + COUI-Kit（ColorOS 凝光视效）", kind = CouiTextKind.ItemSummary) },

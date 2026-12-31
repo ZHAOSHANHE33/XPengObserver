@@ -70,6 +70,10 @@ class SettingsStore(context: Context) {
         manualVin.value = vin
     }
 
+    fun clearLog() {
+        _linkLines.value = emptyList()
+    }
+
     fun log(line: String) {
         if (!debugLog.value) return
         val next = (_linkLines.value + listOf(line)).takeLast(200)
