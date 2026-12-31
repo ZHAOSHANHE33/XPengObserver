@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Xposed API（仅 bridge 编译期）
+        maven { url = uri("https://api.xposed.info/") }
     }
 }
 

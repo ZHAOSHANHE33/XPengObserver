@@ -5,6 +5,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -32,7 +39,6 @@ fun RootScreen() {
     val pager = rememberPagerState(pageCount = { 3 })
     val scope = rememberCoroutineScope()
     val titles = listOf("我的小鹏", "充电", "设置")
-    val icons = RootIcons
 
     val link by CarRepository.link.collectAsState()
     val linkText = when (val l = link) {
@@ -55,9 +61,9 @@ fun RootScreen() {
             if (android.os.Build.VERSION.SDK_INT >= 34) {
                 NavigationBar(
                     items = listOf(
-                        CouiNavigationItem(titles[0], icons.carOut, icons.carIn),
-                        CouiNavigationItem(titles[1], icons.boltOut, icons.boltIn),
-                        CouiNavigationItem(titles[2], icons.settingsOut, icons.settingsIn),
+                        CouiNavigationItem(titles[0], Icons.Outlined.DirectionsCar, Icons.Filled.DirectionsCar),
+                        CouiNavigationItem(titles[1], Icons.Outlined.Bolt, Icons.Filled.Bolt),
+                        CouiNavigationItem(titles[2], Icons.Outlined.Settings, Icons.Filled.Settings),
                     ),
                     selectedIndex = pager.targetPage,
                     showSelectionIndicator = true,
@@ -101,7 +107,7 @@ private fun LinkChip(text: String, online: Boolean) {
 @Composable
 private fun FallbackBottomBar(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     androidx.compose.material3.NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        val icons = listOf(RootIcons.carOut, RootIcons.boltOut, RootIcons.settingsOut)
+        val icons = listOf(Icons.Outlined.DirectionsCar, Icons.Outlined.Bolt, Icons.Outlined.Settings)
         titles.forEachIndexed { index, title ->
             androidx.compose.material3.NavigationBarItem(
                 selected = selected == index,
@@ -118,13 +124,4 @@ private fun FallbackBottomBar(titles: List<String>, selected: Int, onSelect: (In
             )
         }
     }
-}
-
-private object RootIcons {
-    val carOut = androidx.compose.material.icons.Icons.Outlined.DirectionsCar
-    val carIn = androidx.compose.material.icons.Icons.Filled.DirectionsCar
-    val boltOut = androidx.compose.material.icons.Icons.Outlined.Bolt
-    val boltIn = androidx.compose.material.icons.Icons.Filled.Bolt
-    val settingsOut = androidx.compose.material.icons.Icons.Outlined.Settings
-    val settingsIn = androidx.compose.material.icons.Icons.Filled.Settings
 }

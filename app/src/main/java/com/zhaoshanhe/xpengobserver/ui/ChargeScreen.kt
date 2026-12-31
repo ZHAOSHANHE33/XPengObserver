@@ -45,23 +45,23 @@ fun ChargeScreen() {
                 footer = "旁听模式为只读展示，充电上限由车主端设置",
             ) {
                 Item(
-                    title = { Text("快充口", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("直流充电", kind = CouiTextKind.ItemSummary) },
-                    trailing = { Text(portText(ui?.fastPort), kind = CouiTextKind.ItemValue) },
+                    title = { Text(text = "快充口", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "直流充电", kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(text = portText(ui?.fastPort), kind = CouiTextKind.ItemValue) },
                 )
                 Divider()
                 Item(
-                    title = { Text("慢充口", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("交流充电", kind = CouiTextKind.ItemSummary) },
-                    trailing = { Text(portText(ui?.slowPort), kind = CouiTextKind.ItemValue) },
+                    title = { Text(text = "慢充口", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "交流充电", kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(text = portText(ui?.slowPort), kind = CouiTextKind.ItemValue) },
                 )
                 Divider()
                 Item(
-                    title = { Text("预计充满", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("基于当前充电功率估算", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "预计充满", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "基于当前充电功率估算", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         val m = ui?.chargeMinutesLeft
-                        Text(
+                        Text(text = 
                             text = if (m != null && m > 0) "${m / 60}:${"%02d".format(m % 60)} 后" else "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -69,10 +69,10 @@ fun ChargeScreen() {
                 )
                 Divider()
                 Item(
-                    title = { Text("电池保温", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("保温状态", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "电池保温", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "保温状态", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(
+                        Text(text = 
                             text = ui?.keepWarm?.let { if (it == 0) "待机" else "保温中" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -113,21 +113,21 @@ fun ChargeScreen() {
                 val records = history.take(5)
                 if (records.isEmpty()) {
                     Item(
-                        title = { Text("暂无记录", kind = CouiTextKind.ItemTitle) },
-                        summary = { Text("旁听期间车端完成一次充电后会自动记录", kind = CouiTextKind.ItemSummary) },
+                        title = { Text(text = "暂无记录", kind = CouiTextKind.ItemTitle) },
+                        summary = { Text(text = "旁听期间车端完成一次充电后会自动记录", kind = CouiTextKind.ItemSummary) },
                     )
                 } else {
                     records.forEachIndexed { i, r ->
                         if (i > 0) Divider()
                         Item(
                             title = {
-                                Text(
+                                Text(text = 
                                     SimpleDateFormat("MM 月 dd 日 HH:mm", Locale.getDefault()).format(Date(r.completeTime)),
                                     kind = CouiTextKind.ItemTitle,
                                 )
                             },
                             summary = {
-                                Text(
+                                Text(text = 
                                     "%.1f kWh · %d min · +%.0f km".format(Locale.US, r.usageKwh, r.chargeMinutes, r.addedRangeKm),
                                     kind = CouiTextKind.ItemSummary,
                                 )

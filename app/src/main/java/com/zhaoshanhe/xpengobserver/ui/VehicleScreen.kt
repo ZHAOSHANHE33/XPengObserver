@@ -66,16 +66,16 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                         style = CouiButtonStyle.Transparent,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {
-                        Text("刷新", kind = CouiTextKind.Button)
+                        Text(text = "刷新", kind = CouiTextKind.Button)
                     }
                 },
             ) {
                 Item(
-                    title = { Text("中控锁", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("整车锁止状态", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "中控锁", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "整车锁止状态", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         val lock = ui?.lockSt
-                        Text(
+                        Text(text = 
                             text = when (lock) {
                                 1 -> "已锁止"
                                 0 -> "已解锁"
@@ -90,23 +90,23 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                 )
                 Divider()
                 Item(
-                    title = { Text("四门车窗", kind = CouiTextKind.ItemTitle) },
+                    title = { Text(text = "四门车窗", kind = CouiTextKind.ItemTitle) },
                     summary = {
                         val w = ui
                         val text = if (w == null || w.windowFl == null) "—" else
                             "前 ${w.windowFl} / ${w.windowFr} · 后 ${w.windowRl} / ${w.windowRr}"
-                        Text(text, kind = CouiTextKind.ItemSummary)
+                        Text(text = text, kind = CouiTextKind.ItemSummary)
                     },
                     trailing = {
-                        Text(windowOverallText(ui), kind = CouiTextKind.ItemValue)
+                        Text(text = windowOverallText(ui), kind = CouiTextKind.ItemValue)
                     },
                 )
                 Divider()
                 Item(
-                    title = { Text("尾门", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("后备箱启闭", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "尾门", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "后备箱启闭", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(
+                        Text(text = 
                             text = ui?.trunkAjar?.let { if (it == 1) "已开启" else "已关闭" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -114,10 +114,10 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                 )
                 Divider()
                 Item(
-                    title = { Text("遮阳帘", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("天幕遮阳帘位置（%）", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "遮阳帘", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "天幕遮阳帘位置（%）", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(
+                        Text(text = 
                             text = ui?.shadePercent?.let { "$it%" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -168,15 +168,15 @@ fun VehicleScreen(onRefresh: () -> Unit) {
         item {
             Group(title = "定位与遥测") {
                 Item(
-                    title = { Text("定位（GCJ-02）", kind = CouiTextKind.ItemTitle) },
+                    title = { Text(text = "定位（GCJ-02）", kind = CouiTextKind.ItemTitle) },
                     summary = {
                         val c = ui
                         val text = if (c?.latitude != null && c.longitude != null)
                             "%.4f, %.4f".format(Locale.US, c.latitude, c.longitude) else "—"
-                        Text(text, kind = CouiTextKind.ItemSummary)
+                        Text(text = text, kind = CouiTextKind.ItemSummary)
                     },
                     trailing = {
-                        Text(
+                        Text(text = 
                             text = when (ui?.coordValid) {
                                 1 -> "有效"
                                 0 -> "无效"
@@ -189,10 +189,10 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                 )
                 Divider()
                 Item(
-                    title = { Text("车速 · 航向角", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("行驶遥测", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "车速 · 航向角", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "行驶遥测", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(
+                        Text(text = 
                             text = buildString {
                                 ui?.speedKmh?.let { append("%.0f km/h".format(Locale.US, it)) } ?: append("—")
                                 ui?.headingAngle?.let { append(" · %.0f°".format(Locale.US, it)) }
@@ -203,10 +203,10 @@ fun VehicleScreen(onRefresh: () -> Unit) {
                 )
                 Divider()
                 Item(
-                    title = { Text("电源状态", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("车机电源", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "电源状态", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "车机电源", kind = CouiTextKind.ItemSummary) },
                     trailing = {
-                        Text(
+                        Text(text = 
                             text = ui?.powerState?.let { if (it == 1) "上电" else "下电" } ?: "—",
                             kind = CouiTextKind.ItemValue,
                         )
@@ -218,15 +218,15 @@ fun VehicleScreen(onRefresh: () -> Unit) {
         item {
             Group(title = "旁听车辆") {
                 Item(
-                    title = { Text("车辆识别码", kind = CouiTextKind.ItemTitle) },
+                    title = { Text(text = "车辆识别码", kind = CouiTextKind.ItemTitle) },
                     summary = {
-                        Text(
+                        Text(text = 
                             text = if (vin.length >= 17) "尾号 ${vin.substring(12)}" else "等待首条下行自举",
                             kind = CouiTextKind.ItemSummary,
                         )
                     },
                     trailing = {
-                        Text(
+                        Text(text = 
                             text = if (statusAt > 0)
                                 "更新于 " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(statusAt))
                             else "—",

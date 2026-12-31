@@ -1,5 +1,7 @@
 package com.zhaoshanhe.xpengobserver.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,15 +55,15 @@ fun SettingsScreen() {
         item {
             Group(title = "连接") {
                 Item(
-                    title = { Text("旁听链路", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text(linkStateText(link), kind = CouiTextKind.ItemSummary) },
-                    trailing = { Text(linkStateExtra(link), kind = CouiTextKind.ItemValue) },
+                    title = { Text(text = "旁听链路", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = linkStateText(link), kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(text = linkStateExtra(link), kind = CouiTextKind.ItemValue) },
                 )
                 Divider()
                 Item(
-                    title = { Text("车辆识别码", kind = CouiTextKind.ItemTitle) },
+                    title = { Text(text = "车辆识别码", kind = CouiTextKind.ItemTitle) },
                     summary = {
-                        Text(
+                        Text(text = 
                             text = if (manualVin.isNotEmpty()) "手动指定：${manualVin.take(6)}…" 
                             else if (vin.length >= 17) "桥自举：${vin.take(6)}…（尾号 ${vin.substring(12)}）"
                             else "等待首条下行自举，或手动指定",
@@ -69,13 +71,13 @@ fun SettingsScreen() {
                         )
                     },
                     onClick = { vinDialog = true },
-                    trailing = { Text("修改 ›", kind = CouiTextKind.ItemValue) },
+                    trailing = { Text(text = "修改 ›", kind = CouiTextKind.ItemValue) },
                 )
                 Divider()
                 Item(
-                    title = { Text("凭据来源", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("XPengLsposedBridge · 官方 App 只读旁路", kind = CouiTextKind.ItemSummary) },
-                    trailing = { Text("UID $uid", kind = CouiTextKind.ItemValue) },
+                    title = { Text(text = "凭据来源", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "XPengLsposedBridge · 官方 App 只读旁路", kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(text = "UID $uid", kind = CouiTextKind.ItemValue) },
                 )
             }
         }
@@ -83,8 +85,8 @@ fun SettingsScreen() {
         item {
             Group(title = "外观") {
                 Item(
-                    title = { Text("主题", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("深浅色跟随系统或强制指定", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "主题", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "深浅色跟随系统或强制指定", kind = CouiTextKind.ItemSummary) },
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     SegmentedControl(
@@ -95,8 +97,8 @@ fun SettingsScreen() {
                     )
                 }
                 Item(
-                    title = { Text("随壁纸取色", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("Material You 动态色；关闭后回落 COUI 凝光蓝白", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "随壁纸取色", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "Material You 动态色；关闭后回落 COUI 凝光蓝白", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         Switch(checked = dynamicColor, onCheckedChange = { CarRepository.settings.setDynamicColor(it) })
                     },
@@ -107,8 +109,8 @@ fun SettingsScreen() {
         item {
             Group(title = "通知", footer = "充电 Live Updates 需要「实时通知」权限，进程被杀时胶囊停留在最后一帧") {
                 Item(
-                    title = { Text("充电 Live Updates", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("充电时在状态栏与锁屏显示实时进度胶囊", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "充电 Live Updates", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "充电时在状态栏与锁屏显示实时进度胶囊", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         Switch(checked = liveUpdate, onCheckedChange = { CarRepository.settings.setLiveUpdate(it) })
                     },
@@ -119,17 +121,17 @@ fun SettingsScreen() {
         item {
             Group(title = "诊断", footer = "调试日志只保留最近 200 行，仅存内存") {
                 Item(
-                    title = { Text("调试日志", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("记录桥读取与 MQTT 链路事件", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "调试日志", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "记录桥读取与 MQTT 链路事件", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         Switch(checked = debugLog, onCheckedChange = { CarRepository.settings.setDebugLog(it) })
                     },
                 )
                 Divider()
                 Item(
-                    title = { Text("重连次数", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("本次进程内的 MQTT 重连计数", kind = CouiTextKind.ItemSummary) },
-                    trailing = { Text(reconnects.toString(), kind = CouiTextKind.ItemValue) },
+                    title = { Text(text = "重连次数", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "本次进程内的 MQTT 重连计数", kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(text = reconnects.toString(), kind = CouiTextKind.ItemValue) },
                 )
             }
         }
@@ -140,15 +142,15 @@ fun SettingsScreen() {
                     linkLines.takeLast(10).forEachIndexed { i, line ->
                         if (i > 0) Divider()
                         Item(
-                            title = { Text(line, kind = CouiTextKind.ItemValue) },
+                            title = { Text(text = line, kind = CouiTextKind.ItemValue) },
                         )
                     }
                 }
             }
             Group(title = "关于", footer = "我的小鹏 1.0.0 · 仅旁听只读，不含任何车控指令 · 非官方项目，与小鹏汽车无关") {
                 Item(
-                    title = { Text("关于本应用", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text("Jetpack Compose + COUI-Kit（ColorOS 凝光视效）", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "关于本应用", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "Jetpack Compose + COUI-Kit（ColorOS 凝光视效）", kind = CouiTextKind.ItemSummary) },
                 )
             }
         }
