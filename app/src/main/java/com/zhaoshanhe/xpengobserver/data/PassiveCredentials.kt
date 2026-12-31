@@ -31,8 +31,8 @@ object PassiveCredentials {
         // 1. 先走 Provider（凭据最新鲜；ColorOS 拦截拉起桥进程时会抛异常，静默回落）
         try {
             val uri = Uri.parse("content://$PROVIDER_AUTHORITY")
-            val out: Bundle = context.contentResolver.call(uri, "get", null, Bundle())
-            val json = out.getString("json")
+            val out: Bundle? = context.contentResolver.call(uri, "get", null, Bundle())
+            val json = out?.getString("json")
             if (json != null) {
                 val account = parse(json)
                 if (account != null) {
