@@ -25,6 +25,9 @@ class SettingsStore(context: Context) {
     /** 充电 Live Updates（Android 16+ 流体云胶囊）。 */
     val liveUpdate = MutableStateFlow(prefs.getBoolean("live.update", true))
 
+    /** 后台保持连接（dataSync 前台服务常驻，进程不被冻结，MQTT 心跳随进程存活）。 */
+    val keepAlive = MutableStateFlow(prefs.getBoolean("keep.alive", true))
+
     /** 手动指定 VIN（17 位，去 I/O/Q）。空串 = 跟随桥自举。 */
     val manualVin = MutableStateFlow(prefs.getString("manual.vin", "") ?: "")
 
@@ -71,6 +74,11 @@ class SettingsStore(context: Context) {
     fun setLiveUpdate(on: Boolean) {
         prefs.edit().putBoolean("live.update", on).apply()
         liveUpdate.value = on
+    }
+
+    fun setKeepAlive(on: Boolean) {
+        prefs.edit().putBoolean("keep.alive", on).apply()
+        keepAlive.value = on
     }
 
     fun setManualVin(vin: String) {

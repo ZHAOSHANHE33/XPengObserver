@@ -191,6 +191,9 @@ class MqttClient(
                 break
             } catch (e: Exception) {
                 Log.w("MqttClient", "心跳失败: ${e.message}")
+                // 心跳写失败说明链路已坏（断网/NAT 超时）。读循环阻塞在 read() 且没有
+                // 超时，不关 socket 就会永远卡在「在线」假象——主动断开触发重连。
+                runCatching { socket?.close() }
                 break
             }
         }

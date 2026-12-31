@@ -44,6 +44,7 @@ fun SettingsScreen() {
     val colorStyle by CarRepository.settings.colorStyle.collectAsState()
     val debugLog by CarRepository.settings.debugLog.collectAsState()
     val liveUpdate by CarRepository.settings.liveUpdate.collectAsState()
+    val keepAlive by CarRepository.settings.keepAlive.collectAsState()
     val manualVin by CarRepository.settings.manualVin.collectAsState()
     val vin by CarRepository.vin.collectAsState()
     val uid by CarRepository.uid.collectAsState()
@@ -157,7 +158,27 @@ fun SettingsScreen() {
         }
 
         item {
-            Group(title = "通知", footer = "充电 Live Updates 需要「实时通知」权限，进程被杀时胶囊停留在最后一帧") {
+            Group(title = "通知", footer = "充电 Live Updates 需要「实时通知」权限，进程被杀时胶囊停留在最后一帧；后台保持产生一条常驻通知，属前台服务的正常开销") {
+                Item(
+                    title = { Text(text = "后台保持连接", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "前台服务常驻，App 进后台不再被冻结，旁听链路持续在线", kind = CouiTextKind.ItemSummary) },
+                    trailing = {
+                        Switch(
+                            checked = keepAlive,
+                            onCheckedChange = { on ->
+                                CarRepository.settings.setKeepAlive(on)
+                                val ctx = androidx.compose.ui.platform.LocalContext.current
+                                val intent = android.content.Intent(ctx, com.zhaoshanhe.xpengobserver.KeepAliveService::class.java)
+                                if (on) {
+                                    androidx.core.content.ContextCompat.startForegroundService(ctx, intent)
+                                } else {
+                                    ctx.stopService(intent)
+                                }
+                            },
+                        )
+                    },
+                )
+                Divider()
                 Item(
                     title = { Text(text = "充电 Live Updates", kind = CouiTextKind.ItemTitle) },
                     summary = { Text(text = "充电时在状态栏与锁屏显示实时进度胶囊", kind = CouiTextKind.ItemSummary) },
