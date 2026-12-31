@@ -31,7 +31,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 充电页：充电口状态 + 只读充电上限 + 上次充电统计 + 本地充电历史。 */
+/** 充电页：充电口状态 + 只读充电上限 + 整体统计 + 上次充电统计 + 本地充电历史。 */
 @Composable
 fun ChargeScreen() {
     val statusJson by CarRepository.status.collectAsState()
@@ -110,10 +110,10 @@ fun ChargeScreen() {
                     val grid = listOf(
                         "充电次数" to "$n 次",
                         "累计用电量" to "%.1f kWh".format(Locale.US, totalKwh),
-                        "累计充电时长" to "$totalMin 分钟",
+                        "累计充电时长" to formatDuration(totalMin.toDouble()),
                         "累计增加续航" to "+%.0f km".format(Locale.US, totalKm),
                         "平均每次电量" to "%.1f kWh".format(Locale.US, totalKwh / n),
-                        "平均每次时长" to "%.0f 分钟".format(Locale.US, totalMin.toDouble() / n),
+                        "平均每次时长" to formatDuration(totalMin.toDouble() / n),
                         "平均增加续航" to "+%.0f km".format(Locale.US, totalKm / n),
                         "单次最大电量" to "%.1f kWh".format(Locale.US, maxKwh),
                     )
@@ -139,7 +139,7 @@ fun ChargeScreen() {
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     StatCell("用电量 kWh", ui?.statsKwh?.let { "%.1f".format(Locale.US, it) } ?: "—")
-                    StatCell("充电时长", ui?.statsMinutes?.let { "$it min" } ?: "—")
+                    StatCell("充电时长", ui?.statsMinutes?.let { formatDuration(it.toDouble()) } ?: "—")
                     StatCell("增加续航 km", ui?.statsAddedKm?.let { "+%.0f".format(Locale.US, it) } ?: "—")
                     StatCell("完成时间", ui?.statsCompleteTime?.takeIf { it > 0 }
                         ?.let { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(it)) } ?: "—")
@@ -149,29 +149,40 @@ fun ChargeScreen() {
 
         item {
             Group(
-                title = "充电记录（本机）",
-                footer = "车端只回传最近一次充电，本应用在旁听期间自动累积历史",
+                title = "充电记录 · 共 ${history.size} 次",
+                footer = "最近在前；车端只回传最近一次充电，本应用在旁听期间自动累积历史（最多 300 条）",
             ) {
-                val records = history.take(5)
-                if (records.isEmpty()) {
+                if (history.isEmpty()) {
                     Item(
-                        title = { Text(text = "暂无记录", kind = CouiTextKind.ItemTitle) },
-                        summary = { Text(text = "旁听期间车端完成一次充电后会自动记录", kind = CouiTextKind.ItemSummary) },
+                        title = { Text(text = "还没有保存到充电记录", kind = CouiTextKind.ItemTitle) },
+                        summary = {
+                            Text(
+                                text = "每次车辆完成充电后本应用会自动保存，多次充电后即可看到累计统计",
+                                kind = CouiTextKind.ItemSummary,
+                            )
+                        },
                     )
                 } else {
-                    records.forEachIndexed { i, r ->
+                    // 与上游一致的卡片式布局：日期 + 右侧大号 kWh，下行时长/续航
+                    history.forEachIndexed { i, r ->
                         if (i > 0) Divider()
                         Item(
                             title = {
-                                Text(text = 
-                                    SimpleDateFormat("MM 月 dd 日 HH:mm", Locale.getDefault()).format(Date(r.completeTime)),
+                                Text(
+                                    text = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(r.completeTime)),
                                     kind = CouiTextKind.ItemTitle,
                                 )
                             },
                             summary = {
-                                Text(text = 
-                                    "%.1f kWh · %d min · +%.0f km".format(Locale.US, r.usageKwh, r.chargeMinutes, r.addedRangeKm),
+                                Text(
+                                    text = "时长 ${formatDuration(r.chargeMinutes.toDouble())} · 增加续航 +%.0f km".format(Locale.US, r.addedRangeKm),
                                     kind = CouiTextKind.ItemSummary,
+                                )
+                            },
+                            trailing = {
+                                Text(
+                                    text = "%.1f kWh".format(Locale.US, r.usageKwh),
+                                    kind = CouiTextKind.ItemValue,
                                 )
                             },
                         )
@@ -187,6 +198,16 @@ private fun portText(value: Int?): String = when (value) {
     null -> "—"
     0 -> "已关闭"
     else -> "已打开"
+}
+
+/** 时长格式化：不足 1 小时显示「X 分钟」，超过则「X 小时 Y 分」（与上游一致）。 */
+private fun formatDuration(minutes: Double): String {
+    if (!minutes.isFinite() || minutes <= 0) return "—"
+    val m = minutes.toLong()
+    if (m < 60) return "$m 分钟"
+    val h = m / 60
+    val rest = m % 60
+    return if (rest > 0) "$h 小时 $rest 分" else "$h 小时"
 }
 
 @Composable

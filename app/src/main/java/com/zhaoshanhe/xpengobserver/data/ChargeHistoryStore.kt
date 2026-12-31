@@ -8,6 +8,7 @@ import java.io.File
 /**
  * 本地充电历史：车端 `chargeStatistics` 只保留「最近一次」，这里在每次状态刷新时
  * 把新出现的一条快照落盘，形成本地历史（与官方 App 的充电记录无关，仅本应用可见）。
+ * 去重指纹 = completeTime + 用电量 + 时长 + 续航（与上游一致，防同一次充电重复落盘）。
  */
 class ChargeHistoryStore(context: Context) {
 
@@ -49,7 +50,7 @@ class ChargeHistoryStore(context: Context) {
     private fun save() {
         try {
             val arr = JSONArray()
-            for (r in records.take(100)) {
+            for (r in records.take(300)) {
                 arr.put(
                     JSONObject()
                         .put("t", r.completeTime)
@@ -67,7 +68,12 @@ class ChargeHistoryStore(context: Context) {
     @Synchronized
     fun observe(completeTime: Long, usageKwh: Double, chargeMinutes: Long, addedRangeKm: Double): Boolean {
         if (completeTime <= 0 || usageKwh <= 0.0) return false
-        if (records.any { it.completeTime == completeTime }) return false
+        if (records.any {
+                it.completeTime == completeTime &&
+                    it.chargeMinutes == chargeMinutes &&
+                    it.addedRangeKm == addedRangeKm
+            }
+        ) return false
         records += Record(completeTime, usageKwh, chargeMinutes, addedRangeKm)
         records.sortByDescending { it.completeTime }
         save()

@@ -58,8 +58,26 @@ fun SettingsScreen() {
             Group(title = "连接") {
                 Item(
                     title = { Text(text = "旁听链路", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text(text = linkStateText(link), kind = CouiTextKind.ItemSummary) },
-                    trailing = { Text(text = linkStateExtra(link), kind = CouiTextKind.ItemValue) },
+                    // 长文案（如凭据失效提示）放 summary 全宽换行；trailing 只放短值，
+                    // 否则会把左侧标题挤成一字一行。
+                    summary = {
+                        val extra = linkStateExtra(link)
+                        Text(
+                            text = if (link is LinkState.Offline) "${linkStateText(link)} · $extra"
+                            else linkStateText(link),
+                            kind = CouiTextKind.ItemSummary,
+                        )
+                    },
+                    trailing = {
+                        Text(
+                            text = when (link) {
+                                is LinkState.Online -> if (link.rttMs > 0) "${link.rttMs}ms" else "—"
+                                is LinkState.Connecting -> "…"
+                                is LinkState.Offline -> "离线"
+                            },
+                            kind = CouiTextKind.ItemValue,
+                        )
+                    },
                 )
                 Divider()
                 Item(
@@ -78,8 +96,13 @@ fun SettingsScreen() {
                 Divider()
                 Item(
                     title = { Text(text = "凭据来源", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text(text = "XPengLsposedBridge · 官方 App 只读旁路", kind = CouiTextKind.ItemSummary) },
-                    trailing = { Text(text = "UID $uid", kind = CouiTextKind.ItemValue) },
+                    // UID 并进 summary，避免 trailing 长值挤压左侧文字换行爆版
+                    summary = {
+                        Text(
+                            text = "XPengLsposedBridge · 官方 App 只读旁路 · UID $uid",
+                            kind = CouiTextKind.ItemSummary,
+                        )
+                    },
                 )
             }
         }
