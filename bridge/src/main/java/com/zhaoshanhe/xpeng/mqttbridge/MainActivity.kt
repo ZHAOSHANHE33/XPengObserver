@@ -81,7 +81,6 @@ class MainActivity : Activity() {
         root.addView(title)
         root.addView(statusView)
         root.addView(debugCheck)
-        root.addView(openCompanion)
         root.addView(openObserver)
         root.addView(openOfficial)
         root.addView(grantFiles)
