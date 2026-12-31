@@ -71,11 +71,14 @@ class KeepAliveService : Service() {
     /** 重取：Doze 会把超过 10 分钟的 wakelock 判为失效，故到期前释放并重新获取。 */
     @Suppress("WakelockTimeout")
     private fun acquireWakeLock() {
-        wakeLock?.let { if (it.isHeld) it.release() }
-        val pm = getSystemService(PowerManager::class.java)
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "xpengobserver:keep-alive").apply {
-            setReferenceCounted(false)
-            acquire(WAKELOCK_TIMEOUT_MS)
+        // 双保险：即使平台层再拦（权限/厂商策略），也只丢保活不丢命
+        runCatching {
+            wakeLock?.let { if (it.isHeld) it.release() }
+            val pm = getSystemService(PowerManager::class.java)
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "xpengobserver:keep-alive").apply {
+                setReferenceCounted(false)
+                acquire(WAKELOCK_TIMEOUT_MS)
+            }
         }
     }
 

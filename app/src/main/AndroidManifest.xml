@@ -8,6 +8,8 @@
     <!-- 旁听保活前台服务：把进程按住，MQTT 心跳随进程存活 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- 保活服务的 partial WakeLock：缺这个权限 acquire() 直接 SecurityException（v1.0.9/1.1.0 闪退根因） -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- 包可见性：桥模块（ContentProvider 凭据来源）与官方 App -->
     <queries>
