@@ -14,6 +14,9 @@ import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -31,12 +34,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 充电页：充电口状态 + 只读充电上限 + 整体统计 + 上次充电统计 + 本地充电历史。 */
+/** 充电页：充电口状态 + 只读充电上限 + 折叠式充电统计与记录（对齐上游交互）。 */
 @Composable
 fun ChargeScreen() {
     val statusJson by CarRepository.status.collectAsState()
     val ui = toStatusUi(statusJson)
     val history by CarRepository.chargeHistoryFlow.collectAsState()
+    var statsExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
@@ -91,17 +95,39 @@ fun ChargeScreen() {
         }
 
         item {
-            // 整体统计：对本地全部充电记录做汇总（次数 / 累计 / 平均 / 单次峰值）。
+            // 统计与记录折叠收纳（与上游一致：默认收起，点开才展开），避免长页面喧宾夺主。
             Group(
-                title = "整体统计",
-                footer = "全部记录汇总；仅统计本应用旁听期间观测到的充电，车端只保留最近一次，历史无法从云端回补",
+                title = "充电统计与记录",
+                footer = "车端只回传最近一次充电，本应用在旁听期间自动累积（最多 300 条），历史无法从云端回补",
             ) {
-                if (history.isEmpty()) {
-                    Item(
-                        title = { Text(text = "暂无数据", kind = CouiTextKind.ItemTitle) },
-                        summary = { Text(text = "记录到第一次完整充电后自动生成", kind = CouiTextKind.ItemSummary) },
-                    )
-                } else {
+                Item(
+                    title = { Text(text = "充电统计 · 共 ${history.size} 次", kind = CouiTextKind.ItemTitle) },
+                    summary = {
+                        Text(
+                            text = when {
+                                history.isEmpty() -> "完成一次充电后自动生成统计与记录"
+                                statsExpanded -> "点击收起"
+                                else -> {
+                                    val n = history.size
+                                    val totalKwh = history.sumOf { it.usageKwh }
+                                    val totalMin = history.sumOf { it.chargeMinutes }
+                                    "累计 %.1f kWh · 累计充电 %s · 点击展开".format(
+                                        Locale.US, totalKwh, formatDuration(totalMin.toDouble()),
+                                    )
+                                }
+                            },
+                            kind = CouiTextKind.ItemSummary,
+                        )
+                    },
+                    onClick = { statsExpanded = !statsExpanded },
+                    trailing = {
+                        if (history.isNotEmpty()) {
+                            Text(text = if (statsExpanded) "收起 ‹" else "展开 ›", kind = CouiTextKind.ItemValue)
+                        }
+                    },
+                )
+                if (statsExpanded && history.isNotEmpty()) {
+                    // —— 整体统计网格 ——
                     val n = history.size
                     val totalKwh = history.sumOf { it.usageKwh }
                     val totalMin = history.sumOf { it.chargeMinutes }
@@ -128,42 +154,8 @@ fun ChargeScreen() {
                             }
                         }
                     }
-                }
-            }
-        }
-
-        item {
-            Group(title = "上次充电统计") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    StatCell("用电量 kWh", ui?.statsKwh?.let { "%.1f".format(Locale.US, it) } ?: "—")
-                    StatCell("充电时长", ui?.statsMinutes?.let { formatDuration(it.toDouble()) } ?: "—")
-                    StatCell("增加续航 km", ui?.statsAddedKm?.let { "+%.0f".format(Locale.US, it) } ?: "—")
-                    StatCell("完成时间", ui?.statsCompleteTime?.takeIf { it > 0 }
-                        ?.let { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(it)) } ?: "—")
-                }
-            }
-        }
-
-        item {
-            Group(
-                title = "充电记录 · 共 ${history.size} 次",
-                footer = "最近在前；车端只回传最近一次充电，本应用在旁听期间自动累积历史（最多 300 条）",
-            ) {
-                if (history.isEmpty()) {
-                    Item(
-                        title = { Text(text = "还没有保存到充电记录", kind = CouiTextKind.ItemTitle) },
-                        summary = {
-                            Text(
-                                text = "每次车辆完成充电后本应用会自动保存，多次充电后即可看到累计统计",
-                                kind = CouiTextKind.ItemSummary,
-                            )
-                        },
-                    )
-                } else {
-                    // 与上游一致的卡片式布局：日期 + 右侧大号 kWh，下行时长/续航
+                    Divider()
+                    // —— 充电记录列表（上游同款卡片：日期 + 右侧 kWh）——
                     history.forEachIndexed { i, r ->
                         if (i > 0) Divider()
                         Item(
