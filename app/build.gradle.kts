@@ -11,8 +11,8 @@ android {
         applicationId = "com.zhaoshanhe.xpengobserver"
         minSdk = 31
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.1.1"
+        versionCode = 12
+        versionName = "1.1.2"
     }
 
     buildFeatures {

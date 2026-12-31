@@ -150,10 +150,14 @@ fun MyAppTheme(
         !dynamicColor -> if (dark) DarkScheme else LightScheme
         // 档 0：Android 原生派生（系统按壁纸整体调 tonalSpot，最稳）
         colorStyle <= 0 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        // 档 1-3：壁纸主色种子 + PaletteStyle 本地派生
+        // 档 1-3：壁纸主色种子 + PaletteStyle 本地派生。
+        // 兜底：派生过程任何异常都回落默认色板——切档位永远不可能崩（v1.1.1 教训）。
         else -> {
             val seed = remember(colorStyle, dark) { wallpaperSeed(context).toArgb() }
-            remember(colorStyle, dark, seed) { androidxScheme(styledScheme(seed, dark, colorStyle)) }
+            remember(colorStyle, dark, seed) {
+                runCatching { androidxScheme(styledScheme(seed, dark, colorStyle)) }
+                    .getOrElse { if (dark) DarkScheme else LightScheme }
+            }
         }
     }
     MaterialTheme(colorScheme = scheme) {
