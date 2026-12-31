@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by CarRepository.settings.themeMode.collectAsState()
             val dynamicColor by CarRepository.settings.dynamicColor.collectAsState()
+            val colorStyle by CarRepository.settings.colorStyle.collectAsState()
             MyAppTheme(
                 dark = when (themeMode) {
                     1 -> false
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
                     else -> androidx.compose.foundation.isSystemInDarkTheme()
                 },
                 dynamicColor = dynamicColor,
+                colorStyle = colorStyle,
             ) {
                 RootScreen()
             }

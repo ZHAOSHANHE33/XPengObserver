@@ -17,6 +17,9 @@ class SettingsStore(context: Context) {
     /** 随壁纸取色（Material You 动态色）。关闭后回落 COUI 凝光蓝白预设。 */
     val dynamicColor = MutableStateFlow(prefs.getBoolean("dynamic.color", true))
 
+    /** 取色风格档位：0 跟随系统 / 1 表现 / 2 鲜艳 / 3 保真（见 ui/Theme.kt）。 */
+    val colorStyle = MutableStateFlow(prefs.getInt("color.style", 0))
+
     val debugLog = MutableStateFlow(prefs.getBoolean("debug.log", false))
 
     /** 充电 Live Updates（Android 16+ 流体云胶囊）。 */
@@ -53,6 +56,11 @@ class SettingsStore(context: Context) {
     fun setDynamicColor(on: Boolean) {
         prefs.edit().putBoolean("dynamic.color", on).apply()
         dynamicColor.value = on
+    }
+
+    fun setColorStyle(style: Int) {
+        prefs.edit().putInt("color.style", style).apply()
+        colorStyle.value = style
     }
 
     fun setDebugLog(on: Boolean) {

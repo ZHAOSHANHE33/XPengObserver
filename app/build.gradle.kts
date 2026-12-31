@@ -11,8 +11,8 @@ android {
         applicationId = "com.zhaoshanhe.xpengobserver"
         minSdk = 31
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.0.7"
+        versionCode = 8
+        versionName = "1.0.8"
     }
 
     buildFeatures {
@@ -58,4 +58,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // 取色风格档位（material-color-utilities 的 PaletteStyle：柔和/表现/鲜艳/保真）
+    implementation("com.materialkolor:material-kolor:3.0.0")
 }

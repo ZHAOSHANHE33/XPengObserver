@@ -41,6 +41,7 @@ import com.zhaoshanhe.xpengobserver.data.linkStateExtra
 fun SettingsScreen() {
     val themeMode by CarRepository.settings.themeMode.collectAsState()
     val dynamicColor by CarRepository.settings.dynamicColor.collectAsState()
+    val colorStyle by CarRepository.settings.colorStyle.collectAsState()
     val debugLog by CarRepository.settings.debugLog.collectAsState()
     val liveUpdate by CarRepository.settings.liveUpdate.collectAsState()
     val manualVin by CarRepository.settings.manualVin.collectAsState()
@@ -127,6 +128,29 @@ fun SettingsScreen() {
                     summary = { Text(text = "Material You 动态色；关闭后回落 COUI 凝光蓝白", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         Switch(checked = dynamicColor, onCheckedChange = { CarRepository.settings.setDynamicColor(it) })
+                    },
+                )
+                // 取色风格四档：只有非「跟随系统」档才由本应用以壁纸主色为种子派生
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    SegmentedControl(
+                        modifier = Modifier.fillMaxWidth(),
+                        labels = ColorStyleLabels,
+                        selectedIndex = colorStyle,
+                        onSelected = { CarRepository.settings.setColorStyle(it) },
+                    )
+                }
+                Item(
+                    title = { Text(text = "取色风格", kind = CouiTextKind.ItemTitle) },
+                    summary = {
+                        Text(
+                            text = when (colorStyle) {
+                                1 -> "表现：壁纸色系大胆展开，界面色块更明显"
+                                2 -> "鲜艳：高饱和派生，取色观感最强"
+                                3 -> "保真：尽量贴近壁纸原色相"
+                                else -> "跟随系统：Android 原生派生，最克制（默认）"
+                            },
+                            kind = CouiTextKind.ItemSummary,
+                        )
                     },
                 )
             }
