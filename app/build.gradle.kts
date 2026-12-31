@@ -59,6 +59,5 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // 取色风格档位（material-color-utilities 的 PaletteStyle：柔和/表现/鲜艳/保真）
-    implementation("com.materialkolor:material-kolor:3.0.0")
-    implementation("com.materialkolor:material-kolor-material3:3.0.0")
+    implementation("com.materialkolor:material-kolor:2.1.1")
 }

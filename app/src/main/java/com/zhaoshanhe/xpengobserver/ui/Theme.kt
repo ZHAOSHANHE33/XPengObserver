@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.itos.coui.material3.CouiMaterial3Style
 import com.itos.coui.theme.LocalCouiDarkTheme
 import com.materialkolor.PaletteStyle
-import com.materialkolor.material3.rememberDynamicColorScheme
+import com.materialkolor.rememberDynamicColorScheme
 
 /**
  * 主题：随壁纸取色（Material You）为默认；关闭后回落 COUI 凝光蓝白预设色板。

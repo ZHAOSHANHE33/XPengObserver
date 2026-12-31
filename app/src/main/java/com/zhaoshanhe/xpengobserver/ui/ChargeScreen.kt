@@ -95,20 +95,34 @@ fun ChargeScreen() {
         }
 
         item {
-            // 统计与记录折叠收纳（与上游一致：默认收起，点开才展开），避免长页面喧宾夺主。
+            Group(title = "上次充电统计") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    StatCell("用电量 kWh", ui?.statsKwh?.let { "%.1f".format(Locale.US, it) } ?: "—")
+                    StatCell("充电时长", ui?.statsMinutes?.let { formatDuration(it.toDouble()) } ?: "—")
+                    StatCell("增加续航 km", ui?.statsAddedKm?.let { "+%.0f".format(Locale.US, it) } ?: "—")
+                    StatCell("完成时间", ui?.statsCompleteTime?.takeIf { it > 0 }
+                        ?.let { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(it)) } ?: "—")
+                }
+            }
+        }
+
+        item {
+            // 历史整体统计折叠收纳进「充电记录」组（与上游 sheet 交互一致：默认收起）。
             Group(
-                title = "充电统计与记录",
+                title = "充电记录 · 共 ${history.size} 次",
                 footer = "车端只回传最近一次充电，本应用在旁听期间自动累积（最多 300 条），历史无法从云端回补",
             ) {
                 Item(
-                    title = { Text(text = "充电统计 · 共 ${history.size} 次", kind = CouiTextKind.ItemTitle) },
+                    title = { Text(text = "充电记录与整体统计", kind = CouiTextKind.ItemTitle) },
                     summary = {
                         Text(
                             text = when {
-                                history.isEmpty() -> "完成一次充电后自动生成统计与记录"
+                                history.isEmpty() -> "完成一次充电后自动生成记录与汇总"
                                 statsExpanded -> "点击收起"
                                 else -> {
-                                    val n = history.size
                                     val totalKwh = history.sumOf { it.usageKwh }
                                     val totalMin = history.sumOf { it.chargeMinutes }
                                     "累计 %.1f kWh · 累计充电 %s · 点击展开".format(
