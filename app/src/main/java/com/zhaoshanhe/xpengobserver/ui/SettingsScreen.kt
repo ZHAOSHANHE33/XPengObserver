@@ -54,6 +54,7 @@ fun SettingsScreen() {
 
     var vinDialog by remember { mutableStateOf(false) }
     var logExpanded by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         item {
@@ -167,12 +168,11 @@ fun SettingsScreen() {
                             checked = keepAlive,
                             onCheckedChange = { on ->
                                 CarRepository.settings.setKeepAlive(on)
-                                val ctx = androidx.compose.ui.platform.LocalContext.current
-                                val intent = android.content.Intent(ctx, com.zhaoshanhe.xpengobserver.KeepAliveService::class.java)
+                                val intent = android.content.Intent(context, com.zhaoshanhe.xpengobserver.KeepAliveService::class.java)
                                 if (on) {
-                                    androidx.core.content.ContextCompat.startForegroundService(ctx, intent)
+                                    androidx.core.content.ContextCompat.startForegroundService(context, intent)
                                 } else {
-                                    ctx.stopService(intent)
+                                    context.stopService(intent)
                                 }
                             },
                         )
