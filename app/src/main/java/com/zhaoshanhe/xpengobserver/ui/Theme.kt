@@ -85,7 +85,10 @@ fun MyAppTheme(
             rememberDynamicColorScheme(
                 seedColor = seed,
                 isDark = dark,
+                isAmoled = false,
                 style = paletteStyleOf(colorStyle),
+                // 保真档启用扩展色集，更贴近壁纸原色相
+                isExtendedFidelity = colorStyle == 3,
             )
         }
     }

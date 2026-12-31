@@ -26,7 +26,6 @@ import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
-import com.itos.coui.segmentbutton.SegmentedControl
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.zhaoshanhe.xpengobserver.data.CarRepository
@@ -41,6 +40,7 @@ fun ChargeScreen() {
     val ui = toStatusUi(statusJson)
     val history by CarRepository.chargeHistoryFlow.collectAsState()
     var statsExpanded by remember { mutableStateOf(false) }
+    var showAllRecords by remember { mutableStateOf(false) }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
@@ -82,29 +82,35 @@ fun ChargeScreen() {
                         )
                     },
                 )
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    SegmentedControl(
-                        modifier = Modifier.fillMaxWidth(),
-                        labels = listOf("80%", "90%", "100%"),
-                        selectedIndex = 2,
-                        onSelected = { },
-                        enabled = false,
-                    )
-                }
+                Divider()
+                // 只读上限：不可交互的分段控件会诱导用户点击，降级为普通 Item（走查建议）
+                Item(
+                    title = { Text(text = "充电上限", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "仅旁听展示，修改请在车主端进行", kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(text = "车主端设置", kind = CouiTextKind.ItemValue) },
+                )
             }
         }
 
         item {
             Group(title = "上次充电统计") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    StatCell("用电量 kWh", ui?.statsKwh?.let { "%.1f".format(Locale.US, it) } ?: "—")
-                    StatCell("充电时长", ui?.statsMinutes?.let { formatDuration(it.toDouble()) } ?: "—")
-                    StatCell("增加续航 km", ui?.statsAddedKm?.let { "+%.0f".format(Locale.US, it) } ?: "—")
-                    StatCell("完成时间", ui?.statsCompleteTime?.takeIf { it > 0 }
-                        ?.let { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(it)) } ?: "—")
+                if (ui?.statsKwh == null) {
+                    // 未观测到充电时整组降级为一行占位，避免四格「—」像坏了（走查建议）
+                    Item(
+                        title = { Text(text = "尚未观测到充电事件", kind = CouiTextKind.ItemTitle) },
+                        summary = { Text(text = "插枪充电后车端会自动回传，这里实时更新", kind = CouiTextKind.ItemSummary) },
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        StatCell("用电量 kWh", ui?.statsKwh?.let { "%.1f".format(Locale.US, it) } ?: "—")
+                        StatCell("充电时长", ui?.statsMinutes?.let { formatDuration(it.toDouble()) } ?: "—")
+                        StatCell("增加续航 km", ui?.statsAddedKm?.let { "+%.0f".format(Locale.US, it) } ?: "—")
+                        StatCell("完成时间", ui?.statsCompleteTime?.takeIf { it > 0 }
+                            ?.let { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(it)) } ?: "—")
+                    }
                 }
             }
         }
@@ -120,7 +126,7 @@ fun ChargeScreen() {
                     summary = {
                         Text(
                             text = when {
-                                history.isEmpty() -> "完成一次充电后自动生成记录与汇总"
+                                history.isEmpty() -> "暂无记录，旁听期间自动累积，完成一次充电后点亮"
                                 statsExpanded -> "点击收起"
                                 else -> {
                                     val totalKwh = history.sumOf { it.usageKwh }
@@ -170,7 +176,9 @@ fun ChargeScreen() {
                     }
                     Divider()
                     // —— 充电记录列表（上游同款卡片：日期 + 右侧 kWh）——
-                    history.forEachIndexed { i, r ->
+                    // 默认只铺最近 20 条，长列表扫读效率差（走查建议）；点「查看全部」再全量展开。
+                    val shown = if (showAllRecords) history else history.take(20)
+                    shown.forEachIndexed { i, r ->
                         if (i > 0) Divider()
                         Item(
                             title = {
@@ -191,6 +199,14 @@ fun ChargeScreen() {
                                     kind = CouiTextKind.ItemValue,
                                 )
                             },
+                        )
+                    }
+                    if (!showAllRecords && history.size > 20) {
+                        Divider()
+                        Item(
+                            title = { Text(text = "查看全部 ${history.size} 条", kind = CouiTextKind.ItemTitle) },
+                            onClick = { showAllRecords = true },
+                            trailing = { Text(text = "展开 ›", kind = CouiTextKind.ItemValue) },
                         )
                     }
                 }
