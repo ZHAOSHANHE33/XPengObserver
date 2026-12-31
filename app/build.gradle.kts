@@ -58,6 +58,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    // 取色风格档位（material-color-utilities 的 PaletteStyle：柔和/表现/鲜艳/保真）
-    implementation("com.materialkolor:material-kolor:2.1.1")
+    // 取色风格档位（material-color-utilities 纯数学调色板：柔和/表现/鲜艳/保真；
+    // 不用 material-kolor 组合件——它按 JB Compose M3 1.7.3 编译，与我们 1.5.0 签名不符）
+    implementation("com.materialkolor:material-color-utilities:2.1.1")
 }

@@ -17,8 +17,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import com.itos.coui.material3.CouiMaterial3Style
 import com.itos.coui.theme.LocalCouiDarkTheme
-import com.materialkolor.PaletteStyle
-import com.materialkolor.rememberDynamicColorScheme
+import com.materialkolor.hct.Hct
+import com.materialkolor.palettes.TonalPalette
+import com.materialkolor.scheme.DynamicScheme
+import com.materialkolor.scheme.SchemeExpressive
+import com.materialkolor.scheme.SchemeFidelity
+import com.materialkolor.scheme.SchemeTonalSpot
+import com.materialkolor.scheme.SchemeVibrant
 
 /**
  * 主题：随壁纸取色（Material You）为默认；关闭后回落 COUI 凝光蓝白预设色板。
@@ -39,11 +44,77 @@ private val CouiBlueNight = Color(0xFF1A8CFF)
 /** 取色风格档位标签（下标与 SettingsStore.colorStyle 一一对应）。 */
 val ColorStyleLabels = listOf("跟随系统", "表现", "鲜艳", "保真")
 
-fun paletteStyleOf(index: Int): PaletteStyle = when (index) {
-    1 -> PaletteStyle.Expressive
-    2 -> PaletteStyle.Vibrant
-    3 -> PaletteStyle.Fidelity
-    else -> PaletteStyle.TonalSpot
+/** 档位 → material-color-utilities 的 DynamicScheme（默认对比度 0，与原生一致）。 */
+private fun styledScheme(seedArgb: Int, dark: Boolean, style: Int): DynamicScheme {
+    val hct = Hct.fromInt(seedArgb)
+    return when (style) {
+        1 -> SchemeExpressive(hct, dark, 0.0)
+        2 -> SchemeVibrant(hct, dark, 0.0)
+        3 -> SchemeFidelity(hct, dark, 0.0)
+        else -> SchemeTonalSpot(hct, dark, 0.0)
+    }
+}
+
+/**
+ * M3 官方 tone 表：DynamicScheme 六个调色板 → ColorScheme。
+ * 与 material3 `dynamicLight/DarkColorScheme` 内部映射一致（默认对比度）。
+ * 不用 material-kolor 组合 ColorScheme：它按 JetBrains Compose M3 1.7.3 编译，
+ * ColorScheme 构造签名与 androidx M3 1.5.0 不一致会运行时闪退，故只取其纯数学调色板，
+ * 映射由本文件手写，编译期锁死 1.5.0 签名。
+ */
+private fun androidxScheme(s: DynamicScheme): ColorScheme {
+    fun t(palette: TonalPalette, tone: Int) = Color(palette.tone(tone))
+    val p = s.primaryPalette
+    val sec = s.secondaryPalette
+    val ter = s.tertiaryPalette
+    val n = s.neutralPalette
+    val nv = s.neutralVariantPalette
+    val e = s.errorPalette
+    return if (s.isDark) {
+        darkColorScheme(
+            primary = t(p, 80), onPrimary = t(p, 20),
+            primaryContainer = t(p, 30), onPrimaryContainer = t(p, 90),
+            inversePrimary = t(p, 40),
+            secondary = t(sec, 80), onSecondary = t(sec, 20),
+            secondaryContainer = t(sec, 30), onSecondaryContainer = t(sec, 90),
+            tertiary = t(ter, 80), onTertiary = t(ter, 20),
+            tertiaryContainer = t(ter, 30), onTertiaryContainer = t(ter, 90),
+            background = t(n, 6), onBackground = t(n, 90),
+            surface = t(n, 6), onSurface = t(n, 90),
+            surfaceVariant = t(nv, 30), onSurfaceVariant = t(nv, 80),
+            outline = t(nv, 60), outlineVariant = t(nv, 30),
+            scrim = t(n, 0),
+            inverseSurface = t(n, 90), inverseOnSurface = t(n, 20),
+            error = t(e, 80), onError = t(e, 20),
+            errorContainer = t(e, 30), onErrorContainer = t(e, 90),
+            surfaceDim = t(n, 6), surfaceBright = t(n, 24),
+            surfaceContainerLowest = t(n, 4), surfaceContainerLow = t(n, 10),
+            surfaceContainer = t(n, 12), surfaceContainerHigh = t(n, 17),
+            surfaceContainerHighest = t(n, 22),
+        )
+    } else {
+        lightColorScheme(
+            primary = t(p, 40), onPrimary = t(p, 100),
+            primaryContainer = t(p, 90), onPrimaryContainer = t(p, 10),
+            inversePrimary = t(p, 80),
+            secondary = t(sec, 40), onSecondary = t(sec, 100),
+            secondaryContainer = t(sec, 90), onSecondaryContainer = t(sec, 10),
+            tertiary = t(ter, 40), onTertiary = t(ter, 100),
+            tertiaryContainer = t(ter, 90), onTertiaryContainer = t(ter, 10),
+            background = t(n, 98), onBackground = t(n, 10),
+            surface = t(n, 98), onSurface = t(n, 10),
+            surfaceVariant = t(nv, 90), onSurfaceVariant = t(nv, 30),
+            outline = t(nv, 50), outlineVariant = t(nv, 80),
+            scrim = t(n, 0),
+            inverseSurface = t(n, 20), inverseOnSurface = t(n, 95),
+            error = t(e, 40), onError = t(e, 100),
+            errorContainer = t(e, 90), onErrorContainer = t(e, 10),
+            surfaceDim = t(n, 87), surfaceBright = t(n, 98),
+            surfaceContainerLowest = t(n, 100), surfaceContainerLow = t(n, 96),
+            surfaceContainer = t(n, 94), surfaceContainerHigh = t(n, 92),
+            surfaceContainerHighest = t(n, 90),
+        )
+    }
 }
 
 /** 壁纸主色作为取色种子；读不到（无壁纸/ROM 不支持）时回落 COUI 凝光蓝。 */
@@ -81,15 +152,8 @@ fun MyAppTheme(
         colorStyle <= 0 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         // 档 1-3：壁纸主色种子 + PaletteStyle 本地派生
         else -> {
-            val seed = remember(colorStyle, dark) { wallpaperSeed(context) }
-            rememberDynamicColorScheme(
-                seedColor = seed,
-                isDark = dark,
-                isAmoled = false,
-                style = paletteStyleOf(colorStyle),
-                // 保真档启用扩展色集，更贴近壁纸原色相
-                isExtendedFidelity = colorStyle == 3,
-            )
+            val seed = remember(colorStyle, dark) { wallpaperSeed(context).toArgb() }
+            remember(colorStyle, dark, seed) { androidxScheme(styledScheme(seed, dark, colorStyle)) }
         }
     }
     MaterialTheme(colorScheme = scheme) {
