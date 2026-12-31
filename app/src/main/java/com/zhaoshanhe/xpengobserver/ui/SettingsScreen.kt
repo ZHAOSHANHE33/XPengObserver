@@ -1,0 +1,178 @@
+package com.zhaoshanhe.xpengobserver.ui
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text as M3Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button as CouiButton
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Group
+import com.itos.coui.layout.Item
+import com.itos.coui.segmentbutton.SegmentedControl
+import com.itos.coui.switch.Switch
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField as CouiTextField
+import com.zhaoshanhe.xpengobserver.data.CarRepository
+import com.zhaoshanhe.xpengobserver.data.LinkState
+import com.zhaoshanhe.xpengobserver.data.PassiveCredentials
+import com.zhaoshanhe.xpengobserver.data.linkStateText
+import com.zhaoshanhe.xpengobserver.data.linkStateExtra
+
+/** 设置页：旁听连接 / 外观（壁纸取色）/ 诊断。 */
+@Composable
+fun SettingsScreen() {
+    val themeMode by CarRepository.settings.themeMode.collectAsState()
+    val dynamicColor by CarRepository.settings.dynamicColor.collectAsState()
+    val debugLog by CarRepository.settings.debugLog.collectAsState()
+    val manualVin by CarRepository.settings.manualVin.collectAsState()
+    val vin by CarRepository.vin.collectAsState()
+    val uid by CarRepository.uid.collectAsState()
+    val link by CarRepository.link.collectAsState()
+    val reconnects by CarRepository.reconnects.collectAsState()
+    val linkLines by CarRepository.settings.linkLines.collectAsState()
+
+    var vinDialog by remember { mutableStateOf(false) }
+
+    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        item {
+            Group(title = "连接") {
+                Item(
+                    title = { Text("旁听链路", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(linkStateText(link), kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(linkStateExtra(link), kind = CouiTextKind.ItemValue) },
+                )
+                Divider()
+                Item(
+                    title = { Text("车辆识别码", kind = CouiTextKind.ItemTitle) },
+                    summary = {
+                        Text(
+                            text = if (manualVin.isNotEmpty()) "手动指定：${manualVin.take(6)}…" 
+                            else if (vin.length >= 17) "桥自举：${vin.take(6)}…（尾号 ${vin.substring(12)}）"
+                            else "等待首条下行自举，或手动指定",
+                            kind = CouiTextKind.ItemSummary,
+                        )
+                    },
+                    onClick = { vinDialog = true },
+                    trailing = { Text("修改 ›", kind = CouiTextKind.ItemValue) },
+                )
+                Divider()
+                Item(
+                    title = { Text("凭据来源", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text("XPengLsposedBridge · 官方 App 只读旁路", kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text("UID $uid", kind = CouiTextKind.ItemValue) },
+                )
+            }
+        }
+
+        item {
+            Group(title = "外观") {
+                Item(
+                    title = { Text("主题", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text("深浅色跟随系统或强制指定", kind = CouiTextKind.ItemSummary) },
+                )
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    SegmentedControl(
+                        modifier = Modifier.fillMaxWidth(),
+                        labels = listOf("跟随系统", "浅色", "深色"),
+                        selectedIndex = themeMode,
+                        onSelected = { CarRepository.settings.setThemeMode(it) },
+                    )
+                }
+                Item(
+                    title = { Text("随壁纸取色", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text("Material You 动态色；关闭后回落 COUI 凝光蓝白", kind = CouiTextKind.ItemSummary) },
+                    trailing = {
+                        Switch(checked = dynamicColor, onCheckedChange = { CarRepository.settings.setDynamicColor(it) })
+                    },
+                )
+            }
+        }
+
+        item {
+            Group(title = "诊断", footer = "调试日志只保留最近 200 行，仅存内存") {
+                Item(
+                    title = { Text("调试日志", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text("记录桥读取与 MQTT 链路事件", kind = CouiTextKind.ItemSummary) },
+                    trailing = {
+                        Switch(checked = debugLog, onCheckedChange = { CarRepository.settings.setDebugLog(it) })
+                    },
+                )
+                Divider()
+                Item(
+                    title = { Text("重连次数", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text("本次进程内的 MQTT 重连计数", kind = CouiTextKind.ItemSummary) },
+                    trailing = { Text(reconnects.toString(), kind = CouiTextKind.ItemValue) },
+                )
+            }
+        }
+
+        item {
+            if (linkLines.isNotEmpty()) {
+                Group(title = "日志（最近）") {
+                    linkLines.takeLast(10).forEachIndexed { i, line ->
+                        if (i > 0) Divider()
+                        Item(
+                            title = { Text(line, kind = CouiTextKind.ItemValue) },
+                        )
+                    }
+                }
+            }
+            Group(title = "关于", footer = "我的小鹏 1.0.0 · 仅旁听只读，不含任何车控指令 · 非官方项目，与小鹏汽车无关") {
+                Item(
+                    title = { Text("关于本应用", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text("Jetpack Compose + COUI-Kit（ColorOS 凝光视效）", kind = CouiTextKind.ItemSummary) },
+                )
+            }
+        }
+    }
+
+    if (vinDialog) {
+        var draft by remember { mutableStateOf(manualVin) }
+        AlertDialog(
+            onDismissRequest = { vinDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            title = { M3Text("车辆识别码") },
+            text = {
+                Column {
+                    M3Text(
+                        "17 位 VIN（自动去 I/O/Q 校验）。留空则跟随桥自举。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    CouiTextField(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        value = draft,
+                        onValueChange = { draft = it.uppercase() },
+                        placeholder = "例如 L1N***********001",
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val normalized = normalizeVin(draft)
+                    CarRepository.settings.setManualVin(normalized ?: "")
+                    vinDialog = false
+                }) { M3Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { vinDialog = false }) { M3Text("取消") }
+            },
+        )
+    }
+}
