@@ -17,16 +17,13 @@ class SettingsStore(context: Context) {
     /** 随壁纸取色（Material You 动态色）。关闭后回落 COUI 凝光蓝白预设。 */
     val dynamicColor = MutableStateFlow(prefs.getBoolean("dynamic.color", true))
 
-    /** 取色风格档位：0 跟随系统 / 1 表现 / 2 鲜艳 / 3 保真（见 ui/Theme.kt）。 */
-    val colorStyle = MutableStateFlow(prefs.getInt("color.style", 0))
-
     val debugLog = MutableStateFlow(prefs.getBoolean("debug.log", false))
 
     /** 充电 Live Updates（Android 16+ 流体云胶囊）。 */
     val liveUpdate = MutableStateFlow(prefs.getBoolean("live.update", true))
 
-    /** 后台保持连接（dataSync 前台服务常驻，进程不被冻结，MQTT 心跳随进程存活）。 */
-    val keepAlive = MutableStateFlow(prefs.getBoolean("keep.alive", true))
+    /** 充电时自动保活：检测到充电拉起前台服务保持实时推送，拔枪自动停止。平时无常驻、零开销。 */
+    val chargingKeepAlive = MutableStateFlow(prefs.getBoolean("charging.keep.alive", true))
 
     /** 手动指定 VIN（17 位，去 I/O/Q）。空串 = 跟随桥自举。 */
     val manualVin = MutableStateFlow(prefs.getString("manual.vin", "") ?: "")
@@ -61,9 +58,9 @@ class SettingsStore(context: Context) {
         dynamicColor.value = on
     }
 
-    fun setColorStyle(style: Int) {
-        prefs.edit().putInt("color.style", style).apply()
-        colorStyle.value = style
+    fun setChargingKeepAlive(on: Boolean) {
+        prefs.edit().putBoolean("charging.keep.alive", on).apply()
+        chargingKeepAlive.value = on
     }
 
     fun setDebugLog(on: Boolean) {
@@ -74,11 +71,6 @@ class SettingsStore(context: Context) {
     fun setLiveUpdate(on: Boolean) {
         prefs.edit().putBoolean("live.update", on).apply()
         liveUpdate.value = on
-    }
-
-    fun setKeepAlive(on: Boolean) {
-        prefs.edit().putBoolean("keep.alive", on).apply()
-        keepAlive.value = on
     }
 
     fun setManualVin(vin: String) {

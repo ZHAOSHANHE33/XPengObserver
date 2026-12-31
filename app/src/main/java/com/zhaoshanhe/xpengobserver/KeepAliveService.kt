@@ -1,35 +1,29 @@
 package com.zhaoshanhe.xpengobserver
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import com.zhaoshanhe.xpengobserver.data.ChargingLiveUpdate
 
 /**
- * 旁听保活前台服务（dataSync 类型）。
+ * 充电期保活前台服务（dataSync 类型）。
  *
- * 为什么需要：MQTT 连接与心跳线程全部活在应用进程里，进程被 ColorOS 冻结/杀掉
- * （后台几分钟内 o-stop）旁听就断了。小鹏友靠 BLE 前台服务把进程按住——前台服务
- * 是**应用在前台时启动**的，之后退后台一直存续，不需要用户给「允许自启动/后台运行」。
- * 我们没有蓝牙需求，用最轻的 dataSync 前台服务达成同样效果。
+ * v1.1.3 语义变更：不再常驻！由 CarRepository 的充电状态监视器在「检测到充电」时拉起，
+ * 「充电结束」时自动 stopSelf——平时无常驻、无常驻通知、零开销。
  *
- * 另外：息屏进 Doze 后 CPU 会休眠，心跳线程的 45 秒 sleep 被冻结、broker 等不到
- * PINGREQ 就断连（小鹏友源码实测过同样问题）。所以还要持一把 partial WakeLock，
- * 10 分钟周期性续期（Doze 会判超过 10 分钟的锁失效）。
+ * 为什么需要：充电实时帧只有进程活着才能收到。前台服务把进程按住，流体云胶囊才能
+ * 一直滚动到拔枪。FGS 通知与流体云胶囊共用同一 id（0x5A1C），不产生第二条通知。
  *
- * 设置页「后台保持连接」开关可随时停止；停止后行为回到「进程死即断线」。
+ * 息屏 Doze 下 CPU 会休眠，心跳线程的 45 秒 sleep 被冻结、broker 等不到 PINGREQ
+ * 就断连，所以持一把 partial WakeLock，10 分钟周期性续期（充电时手机往往也在充电，
+ * Doze 温和，此方案够用）。
  */
 class KeepAliveService : Service() {
 
     companion object {
-        private const val CHANNEL_ID = "xpeng_keepalive"
-        private const val NOTIFICATION_ID = 0x5A1D
         private const val WAKELOCK_TIMEOUT_MS = 10 * 60 * 1000L
     }
 
@@ -45,16 +39,16 @@ class KeepAliveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // targetSdk 37 / 新平台对 dataSync 类型有新限制：前台化失败绝不能把进程带崩
-        //（v1.0.9 闪退根因）。逐级降级：显式类型 → 无类型 → 优雅退出，最多失去保活。
+        // targetSdk 37 / 新平台对 dataSync 类型有限制：前台化失败绝不能把进程带崩。
+        // 逐级降级：显式类型 → 无类型 → 优雅退出，最多失去保活。
         val foregrounded = runCatching {
             startForeground(
-                NOTIFICATION_ID,
-                buildNotification(),
+                ChargingLiveUpdate.CAPSULE_NOTIFICATION_ID,
+                ChargingLiveUpdate.foregroundNotification(this),
                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
             )
         }.recoverCatching {
-            startForeground(NOTIFICATION_ID, buildNotification())
+            startForeground(ChargingLiveUpdate.CAPSULE_NOTIFICATION_ID, ChargingLiveUpdate.foregroundNotification(this))
         }
         if (foregrounded.isFailure) {
             stopSelf()
@@ -63,8 +57,8 @@ class KeepAliveService : Service() {
         acquireWakeLock()
         handler.removeCallbacks(renewWakeLock)
         handler.postDelayed(renewWakeLock, WAKELOCK_TIMEOUT_MS - 60_000L)
-        // START_STICKY：我们的 MQTT 在 Application.onCreate 里原生初始化（不像小鹏友
-        // 的 RN 运行时必须等 Activity），进程被杀后系统拉起服务时整条链路能自愈。
+        // START_STICKY：我们的 MQTT 在 Application.onCreate 里原生初始化，进程被杀后
+        // 系统拉起服务时整条链路能自愈。
         return START_STICKY
     }
 
@@ -96,42 +90,16 @@ class KeepAliveService : Service() {
 
     override fun onTimeout(startId: Int) {
         // dataSync 类型前台服务在 Android 15+ 有 6 小时上限，到期系统回调这里。
-        // 同样逐级降级：续期失败就退出，不崩。
+        // 充电场景下续期失败就退出，不崩。
         val renewed = runCatching {
             startForeground(
-                NOTIFICATION_ID,
-                buildNotification(),
+                ChargingLiveUpdate.CAPSULE_NOTIFICATION_ID,
+                ChargingLiveUpdate.foregroundNotification(this),
                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
             )
-        }.recoverCatching { startForeground(NOTIFICATION_ID, buildNotification()) }
+        }.recoverCatching {
+            startForeground(ChargingLiveUpdate.CAPSULE_NOTIFICATION_ID, ChargingLiveUpdate.foregroundNotification(this))
+        }
         if (renewed.isFailure) stopSelf()
     }
-
-    private fun buildNotification(): Notification {
-        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                "旁听连接",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = "保持后台 MQTT 旁听连接；关闭通知即关闭后台保持"
-                setShowBadge(false)
-            },
-        )
-        val open = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_charge_live)
-            .setContentTitle("旁听连接保持中")
-            .setContentText("与车辆的 MQTT 旁听链路在后台保持活跃")
-            .setContentIntent(open)
-            .setOngoing(true)
-            .setShowWhen(false)
-            .build()
-    }
 }
-

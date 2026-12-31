@@ -16,11 +16,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         CarRepository.init(this)
-        startKeepAliveIfEnabled()
         setContent {
             val themeMode by CarRepository.settings.themeMode.collectAsState()
             val dynamicColor by CarRepository.settings.dynamicColor.collectAsState()
-            val colorStyle by CarRepository.settings.colorStyle.collectAsState()
             MyAppTheme(
                 dark = when (themeMode) {
                     1 -> false
@@ -28,20 +26,8 @@ class MainActivity : ComponentActivity() {
                     else -> androidx.compose.foundation.isSystemInDarkTheme()
                 },
                 dynamicColor = dynamicColor,
-                colorStyle = colorStyle,
             ) {
                 RootScreen()
-            }
-        }
-    }
-
-    /** 打开 App 时按设置启动旁听保活前台服务（开关在 设置→通知）。启动被平台拒绝时静默放弃，不闪退。 */
-    private fun startKeepAliveIfEnabled() {
-        if (CarRepository.settings.keepAlive.value) {
-            runCatching {
-                androidx.core.content.ContextCompat.startForegroundService(
-                    this, android.content.Intent(this, KeepAliveService::class.java),
-                )
             }
         }
     }

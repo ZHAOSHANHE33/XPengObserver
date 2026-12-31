@@ -41,10 +41,9 @@ import com.zhaoshanhe.xpengobserver.data.linkStateExtra
 fun SettingsScreen() {
     val themeMode by CarRepository.settings.themeMode.collectAsState()
     val dynamicColor by CarRepository.settings.dynamicColor.collectAsState()
-    val colorStyle by CarRepository.settings.colorStyle.collectAsState()
     val debugLog by CarRepository.settings.debugLog.collectAsState()
     val liveUpdate by CarRepository.settings.liveUpdate.collectAsState()
-    val keepAlive by CarRepository.settings.keepAlive.collectAsState()
+    val chargingKeepAlive by CarRepository.settings.chargingKeepAlive.collectAsState()
     val manualVin by CarRepository.settings.manualVin.collectAsState()
     val vin by CarRepository.vin.collectAsState()
     val uid by CarRepository.uid.collectAsState()
@@ -54,7 +53,6 @@ fun SettingsScreen() {
 
     var vinDialog by remember { mutableStateOf(false) }
     var logExpanded by remember { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
 
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         item {
@@ -132,52 +130,18 @@ fun SettingsScreen() {
                         Switch(checked = dynamicColor, onCheckedChange = { CarRepository.settings.setDynamicColor(it) })
                     },
                 )
-                // 取色风格四档：只有非「跟随系统」档才由本应用以壁纸主色为种子派生
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    SegmentedControl(
-                        modifier = Modifier.fillMaxWidth(),
-                        labels = ColorStyleLabels,
-                        selectedIndex = colorStyle,
-                        onSelected = { CarRepository.settings.setColorStyle(it) },
-                    )
-                }
-                Item(
-                    title = { Text(text = "取色风格", kind = CouiTextKind.ItemTitle) },
-                    summary = {
-                        Text(
-                            text = when (colorStyle) {
-                                1 -> "表现：壁纸色系大胆展开，界面色块更明显"
-                                2 -> "鲜艳：高饱和派生，取色观感最强"
-                                3 -> "保真：尽量贴近壁纸原色相"
-                                else -> "跟随系统：Android 原生派生，最克制（默认）"
-                            },
-                            kind = CouiTextKind.ItemSummary,
-                        )
-                    },
-                )
             }
         }
 
         item {
-            Group(title = "通知", footer = "充电 Live Updates 需要「实时通知」权限，进程被杀时胶囊停留在最后一帧；后台保持产生一条常驻通知，属前台服务的正常开销") {
+            Group(title = "通知", footer = "充电 Live Updates 需要「实时通知」权限；充电保活只在充电期间出现，拔枪自动停止，平时零开销") {
                 Item(
-                    title = { Text(text = "后台保持连接", kind = CouiTextKind.ItemTitle) },
-                    summary = { Text(text = "前台服务常驻，App 进后台不再被冻结，旁听链路持续在线", kind = CouiTextKind.ItemSummary) },
+                    title = { Text(text = "充电时自动保活", kind = CouiTextKind.ItemTitle) },
+                    summary = { Text(text = "检测到充电自动保持实时推送，拔枪自动停止并发送充电完成通知", kind = CouiTextKind.ItemSummary) },
                     trailing = {
                         Switch(
-                            checked = keepAlive,
-                            onCheckedChange = { on ->
-                                CarRepository.settings.setKeepAlive(on)
-                                val intent = android.content.Intent(context, com.zhaoshanhe.xpengobserver.KeepAliveService::class.java)
-                                if (on) {
-                                    // 平台拒绝（targetSdk 37 对 dataSync 的新限制等）时静默放弃，不闪退
-                                    runCatching {
-                                        androidx.core.content.ContextCompat.startForegroundService(context, intent)
-                                    }
-                                } else {
-                                    runCatching { context.stopService(intent) }
-                                }
-                            },
+                            checked = chargingKeepAlive,
+                            onCheckedChange = { CarRepository.settings.setChargingKeepAlive(it) },
                         )
                     },
                 )

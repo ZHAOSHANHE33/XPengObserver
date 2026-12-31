@@ -45,6 +45,10 @@ object CarRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var connectJob: Job? = null
 
+    private lateinit var appContext: Context
+    /** 上一次观测到的充电状态；null = 尚未观测（不做任何过渡判定）。 */
+    private var lastChargingState: Boolean? = null
+
     lateinit var settings: SettingsStore
         private set
     lateinit var chargeHistory: ChargeHistoryStore
@@ -79,11 +83,53 @@ object CarRepository {
 
     fun init(context: Context) {
         if (::settings.isInitialized) return
+        appContext = context.applicationContext
         settings = SettingsStore(context.applicationContext)
         chargeHistory = ChargeHistoryStore(context.applicationContext)
         _chargeHistory.value = chargeHistory.all()
         registerCredentialReceiver(context.applicationContext)
         startConnectLoop(context.applicationContext)
+        // 充电窗口保活：监视状态流，检测到充电 → 拉前台服务；充电结束 → 发完成通知并停服。
+        scope.launch { status.collect { watchCharging(it) } }
+    }
+
+    /**
+     * 充电窗口保活（v1.1.3 设计：无常驻、零开销）。
+     * 检测到充电 → 尝试拉起前台服务（复用流体云胶囊通知，后台被系统拒绝时静默降级）；
+     * 充电结束 → 发「充电完成」通知（结束时间/充电量/时长/增加续航）并停止服务。
+     */
+    private fun watchCharging(status: JSONObject?) {
+        val ctx = appContext
+        if (status == null) return
+        val charging = status.optJSONObject("instant")?.optJSONObject("charge")
+            ?.optLong("time_to_complete_charge_min", -1L)?.let { it > 0 } ?: false
+        val prev = lastChargingState
+        if (!settings.chargingKeepAlive.value) {
+            if (prev == true) runCatching { ctx.stopService(Intent(ctx, KeepAliveService::class.java)) }
+            lastChargingState = null
+            return
+        }
+        if (charging == prev) return
+        lastChargingState = charging
+        if (charging) {
+            settings.log("keep: 检测到充电，尝试拉起充电期保活服务")
+            runCatching { ctx.startForegroundService(Intent(ctx, KeepAliveService::class.java)) }
+                .onFailure { settings.log("keep: 前台服务被系统拒绝（后台限制），降级为普通胶囊更新") }
+        } else {
+            settings.log("keep: 充电结束，发送完成通知并停止保活")
+            postChargeSummary(ctx, status)
+            runCatching { ctx.stopService(Intent(ctx, KeepAliveService::class.java)) }
+        }
+    }
+
+    /** 充电完成通知：数据来自车端最终 chargeStatistics 帧（结束时间/用电量/时长/增加续航）。 */
+    private fun postChargeSummary(ctx: Context, status: JSONObject) {
+        val stats = status.optJSONObject("instant")?.optJSONObject("chargeStatistics") ?: return
+        val completeTime = stats.optLong("completeTime", 0L)
+        val kwh = stats.optDouble("usageElectricity", 0.0)
+        val minutes = stats.optLong("chargeTime", 0L) / 60_000
+        val km = stats.optDouble("addedRange", 0.0)
+        ChargingLiveUpdate.postCompletion(ctx, completeTime, kwh, minutes, km)
     }
 
     /** 桥广播凭据更新时落盘缓存并唤醒重连（官方 App 轮换凭据后本应用尽快跟进）。 */

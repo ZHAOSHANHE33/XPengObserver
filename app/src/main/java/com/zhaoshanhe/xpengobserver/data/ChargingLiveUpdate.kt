@@ -31,7 +31,9 @@ object ChargingLiveUpdate {
 
     private const val TAG = "XpengChargeLive"
     private const val CHANNEL_ID = "xpeng_charging_live"
-    private const val NOTIFICATION_ID = 0x5A1C
+    /** 流体云胶囊通知 id；充电期保活服务复用同 id 作为 FGS 通知（一条通知两用）。 */
+    const val CAPSULE_NOTIFICATION_ID = 0x5A1C
+    private const val SUMMARY_NOTIFICATION_ID = 0x5A1E
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var lastKey: String? = null
@@ -40,7 +42,7 @@ object ChargingLiveUpdate {
         ensureChannel(app)
         val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         // 进程重启先清掉上次可能残留的胶囊，再由 sync 决定是否重发。
-        manager.cancel(NOTIFICATION_ID)
+        manager.cancel(CAPSULE_NOTIFICATION_ID)
         scope.launch {
             CarRepository.status.collect { status ->
                 runCatching { sync(app, status) }
@@ -67,6 +69,58 @@ object ChargingLiveUpdate {
                 setShowBadge(false)
             },
         )
+    }
+
+    /**
+     * 充电期保活服务的 FGS 通知：与流体云胶囊共用同一个 id（0x5A1C），
+     * 服务 startForeground 后这条通知即具备前台服务身份，后续帧由 sync 原地更新。
+     * 不会出现第二条常驻通知。
+     */
+    fun foregroundNotification(ctx: Context): Notification {
+        ensureChannel(ctx)
+        return Notification.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_charge_live)
+            .setContentTitle("正在充电 · 旁听保活中")
+            .setContentText("实时进度随后续车端帧自动更新")
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setContentIntent(openApp(ctx))
+            .build()
+    }
+
+    /**
+     * 充电完成通知（独立 id，不覆盖胶囊）：结束时间 / 充电量 / 时长 / 增加续航。
+     * 数据来自车端最终 chargeStatistics 帧。
+     */
+    fun postCompletion(ctx: Context, completeTime: Long, kwh: Double, minutes: Long, km: Double) {
+        ensureChannel(ctx)
+        val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val timeText = if (completeTime > 0) {
+            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date(completeTime))
+        } else "—"
+        val text = buildString {
+            append("%.1f kWh · 时长 ".format(java.util.Locale.US, kwh))
+            if (minutes >= 60) {
+                val h = minutes / 60
+                val rest = minutes % 60
+                append(if (rest > 0) "$h 小时 $rest 分" else "$h 小时")
+            } else {
+                append("$minutes 分钟")
+            }
+            if (km > 0) append(" · +%.0f km".format(java.util.Locale.US, km))
+            append(" · $timeText 结束")
+        }
+        val notification = Notification.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_charge_live)
+            .setContentTitle("充电完成")
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(openApp(ctx))
+            .build()
+        // 独立 id：胶囊（0x5A1C）随后被清掉，完成通知保留待用户划走
+        manager.notify(SUMMARY_NOTIFICATION_ID, notification)
     }
 
     private fun sync(ctx: Context, status: JSONObject?) {
@@ -135,7 +189,7 @@ object ChargingLiveUpdate {
             builder.setProgress(100, pct, false)
         }
 
-        manager.notify(NOTIFICATION_ID, builder.build())
+        manager.notify(CAPSULE_NOTIFICATION_ID, builder.build())
         lastKey = key
         Log.i(TAG, "posted $title | $text")
     }
@@ -143,7 +197,7 @@ object ChargingLiveUpdate {
     private fun clear(ctx: Context) {
         if (lastKey == null) return
         val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.cancel(NOTIFICATION_ID)
+        manager.cancel(CAPSULE_NOTIFICATION_ID)
         lastKey = null
         Log.i(TAG, "cancelled")
     }
