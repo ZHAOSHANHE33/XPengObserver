@@ -62,10 +62,6 @@ class MainActivity : Activity() {
             isChecked = isDebugChecked()
             setOnCheckedChangeListener { _, checked -> applyDebugLog(checked) }
         }
-        val openCompanion = Button(this).apply {
-            text = "打开小鹏友（旁听版）"
-            setOnClickListener { launchPackage("com.logiconsole.xpcarinfo") }
-        }
         val openObserver = Button(this).apply {
             text = "打开我的小鹏"
             setOnClickListener { launchPackage("com.zhaoshanhe.xpengobserver") }
@@ -167,85 +163,31 @@ class MainActivity : Activity() {
             }
         }
 
-        val statuses = readStatusByProc()
-        if (statuses.isEmpty()) {
-            sb.append("【桥运行状态】")
-            sb.append(
-                if (manager) "未读取到状态文件（官方 App 可能还没在模块生效后启动过）"
-                else "需要授予所有文件访问权限后才能读取",
-            )
-        } else {
-            sb.append("【桥运行状态】\n")
-            statuses.forEach { s ->
-                val proc = s.optString("proc", "?")
-                val okhttp = s.optString("okhttp", "pending")
-                val paho = s.optString("paho", "pending")
-                val okO = okhttp == "ok"
-                val okP = paho == "ok"
-                sb.append("• ").append(proc).append("：")
-                sb.append("OkHttp ").append(if (okO) "已挂 ✅" else "未挂 ❌")
-                sb.append(" / Paho ").append(if (okP) "已挂 ✅" else "未挂 ❌")
-                if (!okO && okhttp != "pending") sb.append("\n    okhttp: ").append(okhttp.take(100))
-                if (!okP && paho != "pending") sb.append("\n    paho: ").append(paho.take(100))
-                val pm = s.optString("lastMatch", "")
-                if (pm.isNotBlank()) sb.append("\n    最近命中：").append(pm)
-                val httpHits = s.optInt("httpMatched", 0)
-                if (httpHits > 0) sb.append("\n    HTTP 命中次数：").append(httpHits)
-                val svin = s.optString("vin", "")
-                if (svin.isNotBlank()) sb.append("\n    VIN：").append(svin)
-                val pub = s.optLong("publishedAt", 0L)
-                if (pub > 0) {
-                    sb.append("\n    已发布凭据：")
-                        .append(SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date(pub)))
-                }
-                val err = s.optString("lastError", "")
-                if (err.isNotBlank()) sb.append("\n    最近错误：").append(err.take(120))
-                sb.append('\n')
-            }
-            sb.append("\n若 OkHttp/Paho 已挂但仍未捕获，请打开官方 App 刷新车况（进入车辆页/下拉）后再点「刷新状态」。")
-        }
+        // v1.1.3 起不再写诊断状态文件；顺手清掉旧版残留的 xpeng-bridge-status-*.json。
+        cleanupLegacyStatusFiles()
+        sb.append("【桥运行状态】")
+        sb.append("随官方 App 进程被动挂载（OkHttp/Paho hook），无独立运行开销；诊断日志见 LSPosed。\n\n")
+        sb.append("若凭据未捕获，请打开官方 App 刷新车况（进入车辆页/下拉）后再点「刷新状态」。")
         statusView.text = sb.toString()
     }
 
-    private fun putLatest(map: HashMap<String, JSONObject>, obj: JSONObject) {
-        val proc = obj.optString("proc", "?")
-        val old = map[proc]
-        if (old == null || obj.optLong("updatedAt") > old.optLong("updatedAt")) map[proc] = obj
-    }
-
-    /** 每个进程最近一次写入的桥状态；优先直读 Download，失败再走 MediaStore。 */
-    private fun readStatusByProc(): List<JSONObject> {
-        val byProc = HashMap<String, JSONObject>()
-        val dir = downloadDir()
-        if (Environment.isExternalStorageManager() && dir.isDirectory) {
-            dir.listFiles { f ->
+    /** 删除 v1.1.2 及之前版本写入 Download 的诊断状态文件（凭据文件保留）。 */
+    private fun cleanupLegacyStatusFiles() {
+        if (!Environment.isExternalStorageManager()) return
+        runCatching {
+            downloadDir().listFiles { f ->
                 f.isFile && f.name.startsWith("xpeng-bridge-status-") && f.name.endsWith(".json")
             }?.forEach { f ->
-                runCatching { JSONObject(f.readText(Charsets.UTF_8)) }.getOrNull()?.let { putLatest(byProc, it) }
-            }
-        }
-        if (byProc.isEmpty()) {
-            runCatching {
-                contentResolver.query(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.Downloads._ID),
-                    "${MediaStore.Downloads.DISPLAY_NAME} LIKE ?",
-                    arrayOf("xpeng-bridge-status-%"),
-                    null,
-                )?.use { c ->
-                    while (c.moveToNext()) {
-                        val uri = Uri.withAppendedPath(
-                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                            c.getLong(0).toString(),
-                        )
-                        val text = contentResolver.openInputStream(uri)
-                            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: continue
-                        runCatching { JSONObject(text) }.getOrNull()?.let { putLatest(byProc, it) }
-                    }
+                runCatching {
+                    f.delete()
+                    contentResolver.delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        "${MediaStore.Downloads.DISPLAY_NAME}=?",
+                        arrayOf(f.name),
+                    )
                 }
             }
         }
-        return byProc.values.sortedByDescending { it.optLong("updatedAt") }
     }
 
     private fun readCredentialJson(): String? {

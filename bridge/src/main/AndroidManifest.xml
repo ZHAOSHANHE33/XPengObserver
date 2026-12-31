@@ -8,7 +8,6 @@
     <!-- Android 11+ 包可见性：不声明 queries 时 getLaunchIntentForPackage 恒返回 null，
          模块界面的「打开小鹏友 / 打开官方 App」按钮就会误报找不到。 -->
     <queries>
-        <package android:name="com.logiconsole.xpcarinfo" />
         <package android:name="com.zhaoshanhe.xpengobserver" />
         <package android:name="com.xiaopeng.mycarinfo" />
     </queries>
@@ -24,7 +23,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="无感导出小鹏官方 App 的 MQTT 凭据，供小鹏友 / 我的小鹏只读旁听；不修改官方 App 任何行为" />
+            android:value="无感导出小鹏官方 App 的 MQTT 凭据，供「我的小鹏」只读旁听；不修改官方 App 任何行为" />
         <meta-data
             android:name="xposedminversion"
             android:value="93" />

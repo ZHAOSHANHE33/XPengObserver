@@ -28,7 +28,6 @@ class MqttBridgeProvider : ContentProvider() {
         private const val FILE_NAME = "mqtt-owner.json"
         private val ALLOWED = setOf(
             "com.xiaopeng.mycarinfo",
-            "com.logiconsole.xpcarinfo",
             "com.zhaoshanhe.xpengobserver",
             "com.zhaoshanhe.xpeng.mqttbridge",
         )
