@@ -170,9 +170,12 @@ fun SettingsScreen() {
                                 CarRepository.settings.setKeepAlive(on)
                                 val intent = android.content.Intent(context, com.zhaoshanhe.xpengobserver.KeepAliveService::class.java)
                                 if (on) {
-                                    androidx.core.content.ContextCompat.startForegroundService(context, intent)
+                                    // 平台拒绝（targetSdk 37 对 dataSync 的新限制等）时静默放弃，不闪退
+                                    runCatching {
+                                        androidx.core.content.ContextCompat.startForegroundService(context, intent)
+                                    }
                                 } else {
-                                    context.stopService(intent)
+                                    runCatching { context.stopService(intent) }
                                 }
                             },
                         )

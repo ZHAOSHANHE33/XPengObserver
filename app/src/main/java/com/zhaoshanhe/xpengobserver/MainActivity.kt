@@ -35,12 +35,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 打开 App 时按设置启动旁听保活前台服务（开关在 设置→通知）。 */
+    /** 打开 App 时按设置启动旁听保活前台服务（开关在 设置→通知）。启动被平台拒绝时静默放弃，不闪退。 */
     private fun startKeepAliveIfEnabled() {
         if (CarRepository.settings.keepAlive.value) {
-            androidx.core.content.ContextCompat.startForegroundService(
-                this, android.content.Intent(this, KeepAliveService::class.java),
-            )
+            runCatching {
+                androidx.core.content.ContextCompat.startForegroundService(
+                    this, android.content.Intent(this, KeepAliveService::class.java),
+                )
+            }
         }
     }
 

@@ -45,7 +45,21 @@ class KeepAliveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION_ID, buildNotification())
+        // targetSdk 37 / 新平台对 dataSync 类型有新限制：前台化失败绝不能把进程带崩
+        //（v1.0.9 闪退根因）。逐级降级：显式类型 → 无类型 → 优雅退出，最多失去保活。
+        val foregrounded = runCatching {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(),
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        }.recoverCatching {
+            startForeground(NOTIFICATION_ID, buildNotification())
+        }
+        if (foregrounded.isFailure) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         acquireWakeLock()
         handler.removeCallbacks(renewWakeLock)
         handler.postDelayed(renewWakeLock, WAKELOCK_TIMEOUT_MS - 60_000L)
@@ -79,8 +93,15 @@ class KeepAliveService : Service() {
 
     override fun onTimeout(startId: Int) {
         // dataSync 类型前台服务在 Android 15+ 有 6 小时上限，到期系统回调这里。
-        // 直接重新 startForeground 续期：旁听是无期限需求，只要进程活着就继续。
-        startForeground(NOTIFICATION_ID, buildNotification())
+        // 同样逐级降级：续期失败就退出，不崩。
+        val renewed = runCatching {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(),
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        }.recoverCatching { startForeground(NOTIFICATION_ID, buildNotification()) }
+        if (renewed.isFailure) stopSelf()
     }
 
     private fun buildNotification(): Notification {
