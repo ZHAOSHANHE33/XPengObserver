@@ -10,8 +10,8 @@ android {
         applicationId = "com.zhaoshanhe.xpeng.mqttbridge"
         minSdk = 31
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.1.1"
+        versionCode = 12
+        versionName = "1.1.2"
     }
 
     compileOptions {
@@ -23,10 +23,19 @@ android {
         buildConfig = false
     }
 
+    signingConfigs {
+        create("release") {
+            // 与 app 共用仓库内固定密钥库，保证跨版本覆盖安装。
+            storeFile = rootProject.file("keystore/observer.keystore")
+            storePassword = "xpengobserver"
+            keyAlias = "observer"
+            keyPassword = "xpengobserver"
+        }
+    }
+
     buildTypes {
         release {
-            // 与 app 相同：CI 自动生成的 debug keystore 签名
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

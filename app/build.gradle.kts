@@ -11,8 +11,8 @@ android {
         applicationId = "com.zhaoshanhe.xpengobserver"
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     buildFeatures {
@@ -24,10 +24,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    signingConfigs {
+        create("release") {
+            // 固定调试密钥库：随仓库提交（调试签名，不含隐私信息），保证跨版本覆盖安装。
+            storeFile = rootProject.file("keystore/observer.keystore")
+            storePassword = "xpengobserver"
+            keyAlias = "observer"
+            keyPassword = "xpengobserver"
+        }
+    }
+
     buildTypes {
         release {
-            // CI 用自动生成的 debug keystore 签名（一次性应用，不考虑跨版本升级签名）
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
             }
